@@ -1,5 +1,5 @@
 {
-  "_comentario": "Exemplo sanitizado de data.json. O plugin cria o real na primeira carga; nunca versionar data.json (contém token do Full Calendar e registros pessoais).",
+  "_comentario": "Exemplo de data.json ZERADO. A instalação começa assim: sem hábitos, metas, projetos, pilares, registros nem itens de loja. O plugin cria o data.json real na primeira carga. Nunca versionar data.json nem backups/ — são dados pessoais.",
   "settings": {
     "versao": 1,
     "equilibrioMin": 70,
@@ -24,6 +24,19 @@
     "taskForgeAtivo": true,
     "taskForgeHora": "08:00"
   },
+  "gamificacao": {
+    "atributos": {},
+    "titulos": [],
+    "anuncios": { "nivel": 1, "rank": "E", "quest": {}, "missoes": {} },
+    "moedasBonus": 0,
+    "moedasGastas": 0,
+    "baus": {},
+    "premios": [],
+    "chefao": null,
+    "secreta": null,
+    "visitas": {},
+    "loja": []
+  },
   "habitos": [],
   "tarefas": [],
   "metas": [],
@@ -31,6 +44,7 @@
   "pilares": [],
   "registroDiario": {},
   "registroTreinos": [],
+  "treinos": [],
   "avaliacoes": [],
   "bibliotecaExercicios": []
 }

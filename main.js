@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.6.8';
+const VERSAO = '1.7.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -61,6 +61,9 @@ function mesmoMes(chave, mes) {
 }
 
 function dadosPadrao() {
+  // Começa ZERADO: quem instala o plugin (ex.: pelo GitHub/BRAT) monta
+  // hábitos, metas, projetos e pilares do seu jeito. Os dados do Oodeus
+  // ficam só no data.json local e nos backups dele — nunca no código.
   return {
     settings: {
       versao: 1,
@@ -89,7 +92,7 @@ function dadosPadrao() {
     gamificacao: {
       atributos: {},
       titulos: [],
-      anuncios: { nivel: 1, rank: 'E', quest: {} },
+      anuncios: { nivel: 1, rank: 'E', quest: {}, missoes: {} },
       moedasBonus: 0,
       moedasGastas: 0,
       baus: {},
@@ -97,184 +100,18 @@ function dadosPadrao() {
       chefao: null,
       secreta: null,
       visitas: {},
-      loja: [
-        { id: 'loj-1', nome: 'Filme ou episódio à escolha', preco: 40 },
-        { id: 'loj-2', nome: 'Lanche/troféu da semana', preco: 60 },
-        { id: 'loj-3', nome: 'Sessão de jogos (1h)', preco: 80 }
-      ]
+      loja: []
     },
-    habitos: [
-      { id: 'calistenia', nome: 'Calistenia', pilar: 'corpo', tipo: 'contador', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'cardio', nome: 'Cardio', pilar: 'corpo', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'agua', nome: "Beber 5L d'água", pilar: 'corpo', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'sono', nome: 'Qualidade de sono', pilar: 'corpo', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'alongamento', nome: 'Alongamento matinal', pilar: 'corpo', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'leituraLivros', nome: 'Leitura de livros', pilar: 'mente', tipo: 'contador', metaDiaria: 1, freqTipo: 'semanal', freqVezes: 3, ativo: true },
-      { id: 'estudo', nome: 'Estudo pessoal', pilar: 'mente', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'biblia', nome: 'Leitura da Bíblia', pilar: 'espiritualidade', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'textoDiario', nome: 'Leitura do Texto Diário', pilar: 'espiritualidade', tipo: 'check', metaDiaria: 1, freqTipo: 'diaria', freqVezes: 7, ativo: true },
-      { id: 'ministerio', nome: 'Ministério de Campo', pilar: 'espiritualidade', tipo: 'check', metaDiaria: 1, freqTipo: 'semanal', freqVezes: 4, ativo: true }
-    ],
-    tarefas: [
-      { id: 'tar-calistenia', nome: 'Fazer calistenia', habitoId: 'calistenia', quantidade: 24, level: 'Rank A', xp: 100, metaIds: ['meta-calistenia'] },
-      { id: 'tar-cardio', nome: 'Fazer cardio', habitoId: 'cardio', quantidade: 27, level: '', xp: 0, metaIds: ['meta-cardio'] },
-      { id: 'tar-agua', nome: "Beber 5L d'água", habitoId: 'agua', quantidade: 50, level: '', xp: 0, metaIds: ['meta-agua'] },
-      { id: 'tar-sono', nome: 'Qualidade de sono', habitoId: 'sono', quantidade: 0, level: '', xp: 0, metaIds: ['meta-sono'] },
-      { id: 'tar-alongamento', nome: 'Alongamento matinal', habitoId: 'alongamento', quantidade: 12, level: '', xp: 0, metaIds: ['meta-alongamento'] },
-      { id: 'tar-leitura', nome: 'Livros lidos', habitoId: 'leituraLivros', quantidade: 0, level: '', xp: 0, metaIds: ['meta-leitura'] },
-      { id: 'tar-estudo', nome: 'Estudo pessoal', habitoId: 'estudo', quantidade: 375, level: '', xp: 0, metaIds: ['meta-estudo'] },
-      { id: 'tar-biblia', nome: 'Leitura da Bíblia', habitoId: 'biblia', quantidade: 66, level: '', xp: 0, metaIds: ['meta-biblia'] },
-      { id: 'tar-texto', nome: 'Leitura do Texto Diário', habitoId: 'textoDiario', quantidade: 89, level: '', xp: 0, metaIds: ['meta-texto'] },
-      { id: 'tar-ministerio', nome: 'Ministério de Campo', habitoId: 'ministerio', quantidade: 9, level: '', xp: 0, metaIds: ['meta-ministerio'] }
-    ],
-    metas: [
-      { id: 'meta-calistenia', nome: 'Fazer Calistenia bb', habitoId: 'calistenia', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-ernest' },
-      { id: 'meta-cardio', nome: 'Fazer Cardio', habitoId: 'cardio', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-ernest' },
-      { id: 'meta-agua', nome: 'Beber 5L D´água todos os dias', habitoId: 'agua', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-ernest' },
-      { id: 'meta-sono', nome: 'Qualidade de Sono', habitoId: 'sono', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-ernest' },
-      { id: 'meta-alongamento', nome: 'Alongamento Matinal', habitoId: 'alongamento', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-ernest' },
-      { id: 'meta-leitura', nome: 'Leitura de livros', habitoId: 'leituraLivros', qtdMeta: 3, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-leitor' },
-      { id: 'meta-ministerio', nome: 'Sair no Ministério de Campo', habitoId: 'ministerio', qtdMeta: 4, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-espiritual' },
-      { id: 'meta-texto', nome: 'Leitura do Texto diário', habitoId: 'textoDiario', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-espiritual' },
-      { id: 'meta-estudo', nome: 'Estudo Pessoal', habitoId: 'estudo', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-espiritual' },
-      { id: 'meta-biblia', nome: 'Leitura da Bíblia', habitoId: 'biblia', qtdMeta: 7, mes: '', mesNotion: '2026-03', origem: 'habito', lancamentos: [], qtdMetaAuto: true, ano: 2026, tipo: '', recompensa: '', projetoId: 'proj-espiritual' }
-    ],
-    projetos: [
-      { id: 'proj-ernest', nome: 'Projeto Ernest Khalimov', areas: ['Saúde', 'Pessoal', 'Estetica'], inicio: '2026-03-13', fim: '2027-03-13', status: 'Em andamento', visionBoard: '', metaIds: ['meta-calistenia', 'meta-cardio', 'meta-agua', 'meta-sono', 'meta-alongamento'] },
-      { id: 'proj-leitor', nome: 'Leitor Ávido', areas: ['Pessoal', 'Estudos'], inicio: '2025-02-09', fim: '2025-12-31', status: 'Em andamento', visionBoard: 'Solo Leveling', metaIds: ['meta-leitura'] },
-      { id: 'proj-espiritual', nome: 'Progresso Espiritual', areas: ['Pessoal', 'Espiritualidade'], inicio: '2024-09-07', fim: '2025-02-28', status: 'Em andamento', visionBoard: 'Solo Leveling', metaIds: ['meta-ministerio', 'meta-texto', 'meta-estudo', 'meta-biblia'] }
-    ],
-    pilares: [
-      {
-        id: 'corpo', nome: 'Corpo', descricao: 'Saúde, corpo e disciplina',
-        metaIds: ['meta-calistenia', 'meta-cardio', 'meta-agua', 'meta-sono', 'meta-alongamento'],
-        projetoIds: ['proj-ernest']
-      },
-      {
-        id: 'mente', nome: 'Mente', descricao: 'Estudos e leitura',
-        metaIds: ['meta-leitura'],
-        projetoIds: ['proj-leitor']
-      },
-      {
-        id: 'espiritualidade', nome: 'Espírito', descricao: 'Caminho espiritual',
-        metaIds: ['meta-ministerio', 'meta-texto', 'meta-estudo', 'meta-biblia'],
-        projetoIds: ['proj-espiritual']
-      }
-    ],
+    habitos: [],
+    tarefas: [],
+    metas: [],
+    projetos: [],
+    pilares: [],
     registroDiario: {},
-    treinos: [
-      {
-        id: 'A', nome: 'Treino A', grupos: ['Quadríceps', 'Posteriores', 'Glúteos', 'Panturrilha', 'Abdomen'],
-        ultimoTreino: '2026-09-16', qtdTreinos: 22,
-        exercicios: [
-          { nome: 'Agachamento', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Agachamento Profundo', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Elevação da Panturrilha com duas pernas', series: 3, repeticoes: '15', peso: '', observacao: '' },
-          { nome: 'Agachamento Explosivos', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Abdominal', series: 3, repeticoes: '15', peso: '', observacao: '' },
-          { nome: 'Plank', series: 3, repeticoes: '60s', peso: '', observacao: '' }
-        ]
-      },
-      {
-        id: 'B', nome: 'Treino B', grupos: ['Bíceps', 'Dorsal', 'Deltóide', 'Trapézio', 'Antebraço', 'Abdomen'],
-        ultimoTreino: '2026-08-14', qtdTreinos: 10,
-        exercicios: [
-          { nome: 'Barras Pronas Curtas', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Barra Prona Negativa', series: 3, repeticoes: '8', peso: '', observacao: '' },
-          { nome: 'Barra Australiana Inclinada', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Australian pull up', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'AUSTRALIAN CHIN UPS', series: 3, repeticoes: '8', peso: '', observacao: '' },
-          { nome: 'Barra Supina Corta', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Isométrico Barra Supino', series: 3, repeticoes: '30s', peso: '', observacao: '' },
-          { nome: 'ELEVAÇÃO DE JOELHO NA BARRA', series: 3, repeticoes: '12', peso: '', observacao: '' },
-          { nome: 'Abdominal', series: 3, repeticoes: '15', peso: '', observacao: '' }
-        ]
-      },
-      {
-        id: 'C', nome: 'Treino C', grupos: ['Tríceps', 'Peitoral', 'Abdomen'],
-        ultimoTreino: '2025-12-27', qtdTreinos: 7,
-        exercicios: [
-          { nome: 'Fundos Curtos', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Flexão Diamante', series: 3, repeticoes: '9', peso: '', observacao: 'Deite-se no chão com as mãos juntas formando um diamante. Faça flexões nesta posição. Essa variação aumenta a carga de trabalho no tríceps.' },
-          { nome: 'Flexão Inclinada', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Flexões', series: 3, repeticoes: '12', peso: '', observacao: '' },
-          { nome: 'Flexões Declinadas', series: 3, repeticoes: '10', peso: '', observacao: '' },
-          { nome: 'Flexões Explosivas', series: 3, repeticoes: '9', peso: '', observacao: 'Faça flexões no chão. Cada vez que terminar uma repetição, faça-a de forma explosiva, certificando-se de que suas mãos saiam do chão.' },
-          { nome: 'Dips Triceps', series: 3, repeticoes: '9', peso: '', observacao: '' },
-          { nome: 'L SIT RAISES ON DIP BAR', series: 3, repeticoes: '9', peso: '', observacao: 'Fique em uma posição de flexão. Levante as pernas para formar um ângulo de 90 graus com o corpo. Evite usar impulso ou inércia.' },
-          { nome: 'Abdominal', series: 3, repeticoes: '15', peso: '', observacao: '' }
-        ]
-      }
-    ],
-    bibliotecaExercicios: [
-      [['Abdomen', 'Tríceps', 'Peitoral'], 'L SIT RAISES ON DIP BAR', 3, '9',
-        'Fique em uma posição de flexão. Levante as pernas para formar um ângulo de 90 graus com o corpo. Evite usar impulso ou inércia.'],
-      [['Peitoral'], 'Supino Reto', 4, '10', ''],
-      [['Peitoral'], 'Supino Inclinado', 4, '10', ''],
-      [['Peitoral'], 'Crossover com polia alta', 4, '10', ''],
-      [['Peitoral'], 'Crucifixo reto', 4, '10', ''],
-      [['Peitoral'], 'Flexão de braço declinado', 3, '12', ''],
-      [['Peitoral'], 'Flexão de braço', '', '', ''],
-      [['Tríceps', 'Peitoral'], 'Flexão Diamante', 3, '9',
-        'Deite-se no chão com as mãos juntas formando um diamante. Faça flexões nesta posição. Essa variação aumenta a carga de trabalho no tríceps.'],
-      [['Tríceps', 'Peitoral'], 'Flexões Explosivas', 3, '9',
-        'Faça flexões no chão. Cada vez que terminar uma repetição, faça-a de forma explosiva, certificando-se de que suas mãos saiam do chão.'],
-      [['Tríceps', 'Peitoral'], 'Dips Triceps', 3, '9',
-        'Em um banco com altura entre os joelhos e o quadril. Fique em posição com as costas voltadas para a borda e as mãos na borda. Faça flexões até atingir ou ultrapassar ligeiramente os 90 graus. Um exercício simples de preparação para barras paralelas.'],
-      [['Tríceps', 'Peitoral'], 'Flexões Declinadas', 1, '9',
-        'Coloque os pés em um banco baixo ou barra e faça flexões. Você pode arquear levemente as costas para que o peito alcance o chão e a amplitude de movimento seja completa, mas não exagere no arco.'],
-      [['Tríceps', 'Peitoral'], 'Flexões', 1, '9',
-        'Coloque as mãos no chão, com abertura um pouco maior que a largura dos ombros e costas retas. Dobre os cotovelos até o peito chegar ao chão, tentando não abri-los muito para fora. Retorne à posição inicial para completar uma repetição. Um dos exercícios básicos da Calistenia e do Street Workout.'],
-      [['Tríceps', 'Peitoral'], 'Flexão Inclinada', 1, '9',
-        'Procure uma barra ou superfície que esteja na altura do quadril ou mais alta. Coloque as mãos sobre ele, inclinando o corpo para frente, e faça flexões. Tente manter as costas e as pernas alinhadas e certifique-se de que os cotovelos não se abram para os lados, mas fique próximo ao tronco. Ajuste a altura da barra ou superfície para modificar a dificuldade; quanto maior a altura, mais fácil é.'],
-      [['Tríceps', 'Peitoral'], 'Fundos Curtos', 3, '3',
-        'Entre nas barras paralelas. Faça quedas em uma curta amplitude de movimento, cerca de 45 graus. Tente não encolher os ombros ou balançar para frente e para trás.'],
-      [['Tríceps', 'Deltóide', 'Abdomen'], 'PLANCHE LEAN PUSH UPS', 3, '9',
-        'Entre em uma posição inclinada de planche. Faça repetições, flexionando os braços tentando não perder a posição.']
-    ].map((linha, i) => ({
-      id: 'ex-' + i, grupos: linha[0], nome: linha[1], series: linha[2],
-      repeticoes: linha[3], peso: '', observacao: linha[4],
-      videoUrl: '', videoArquivo: '', fotoArquivo: ''
-    })),
-    gruposMusculares: [
-      ['Peitoral', 'Superior'], ['Dorsal', 'Superior'], ['Trapézio', 'Superior'],
-      ['Deltóide', 'Superior'], ['Bíceps', 'Superior'], ['Tríceps', 'Superior'],
-      ['Antebraço', 'Superior'], ['Abdomen', 'Superior'],
-      ['Quadríceps', 'Inferior'], ['Glúteos', 'Inferior'],
-      ['Posteriores', 'Inferior'], ['Panturrilha', 'Inferior']
-    ].map(([nome, regiao]) => ({ nome, regiao, imagem: '' })),
-    diarioTreinos: [
-      ['2026-09-16', 'A'], ['2026-08-14', 'B'], ['2026-08-10', 'A'],
-      ['2026-05-18', 'A'], ['2026-05-12', 'A'], ['2026-03-30', 'B'],
-      ['2026-03-06', 'A'], ['2026-01-05', 'A'], ['2025-12-27', 'C'],
-      ['2025-12-25', 'B'], ['2025-12-23', 'A'], ['2025-12-20', 'C'],
-      ['2025-12-17', 'B'], ['2025-12-16', 'A'], ['2025-12-12', 'C'],
-      ['2025-12-10', 'B'], ['2025-12-07', 'A'], ['2025-09-29', 'A'],
-      ['2025-09-08', 'A'], ['2025-08-27', 'B'], ['2025-08-25', 'A'],
-      ['2025-01-13', 'A'], ['2024-12-09', 'A'], ['2024-12-02', 'A'],
-      ['2024-08-28', 'B'], ['2024-08-26', 'A'], ['2024-08-23', 'A'],
-      ['2024-08-23', 'A'], ['2024-08-18', 'C'], ['2024-08-14', 'B'],
-      ['2024-08-12', 'A'], ['2024-07-30', 'A'], ['2024-07-13', 'C'],
-      ['2024-07-11', 'B'], ['2024-07-08', 'A'], ['2024-06-14', 'A'],
-      ['2024-06-05', 'C'], ['2024-06-01', 'B', 'Fácil'], ['2024-05-31', 'C', 'Fácil']
-    ].map((linha, i) => ({
-      id: 'diario-' + i,
-      nome: '@' + linha[0],
-      data: linha[0],
-      treino: linha[1],
-      duracao: '',
-      dificuldade: linha[2] || '',
-      tarefa: 'Fazer calistenia'
-    })),
     registroTreinos: [],
-    avaliacoes: [
-      { data: '2024-10-08', nome: 'Avaliação Nº X', peso: 107.9, pgc: 30.4, gordura: 32.8016, imc: 30.2, observacao: '', fotoPrincipal: '', imagens: [], status: 'Em andamento' }
-    ].concat(['2024-12', '2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06',
-      '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12',
-      '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-      '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
-      .map(m => ({ data: m + '-09', nome: 'Avaliação Nº X', peso: 0, pgc: 0, gordura: 0,
-        imc: 0, observacao: '', fotoPrincipal: '', imagens: [], status: '' })))
+    treinos: [],
+    avaliacoes: [],
+    bibliotecaExercicios: []
   };
 }
 

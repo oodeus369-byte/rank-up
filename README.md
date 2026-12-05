@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.6.8-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.7.0-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.7.0** - **Plugin zerado no GitHub:** o código agora instala **sem hábitos, metas, projetos, pilares, registros ou itens de loja** — quem instala monta o próprio ecossistema do zero. Os dados do Oodeus ficam só no `data.json` local e nos backups (o repositório é o plugin, não backup). Seed antigo removido do código.
 - **1.6.8** - **Meta atemporal (sem "mês congelado"):** a meta é criada uma única vez e serve para todos os meses — o progresso que vale é sempre o do mês corrente, lido dos registros do hábito. Removida a opção "mês gravado"; pilar, detalhe da meta e status agora são um termômetro do agora (cai quando você para, sobe quando volta, sem precisar criar metas novas).
 - **1.6.7** - **Ícone do caçador:** o botão da barra lateral trocou `list-checks` por `swords` (espadas cruzadas), mais alinhado com a cara Solo Leveling do plugin.
 - **1.6.6** - **RANK UP:** renamedo para "RANK UP" (nome exibido, ribbon, comando e aba); o `id` interno `rastreador-odeus` foi mantido para não quebrar a pasta/config do Obsidian. Publicação no GitHub.
