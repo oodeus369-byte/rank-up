@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.6.6';
+const VERSAO = '1.6.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4063,7 +4063,7 @@ class RastreadorPlugin extends Plugin {
     this.registrarObservadorTaskForge();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
-    this.addRibbonIcon('list-checks', 'RANK UP', () => this.abrir());
+    this.addRibbonIcon('swords', 'RANK UP', () => this.abrir());
     this.addCommand({ id: 'abrir-rastreador', name: 'Abrir RANK UP', callback: () => this.abrir() });
     this.addCommand({
       id: 'sincronizar-taskforge', name: 'Sincronizar tarefas com o TaskForge',

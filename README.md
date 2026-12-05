@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.6.6-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.6.7-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.6.7** - **Ícone do caçador:** o botão da barra lateral trocou `list-checks` por `swords` (espadas cruzadas), mais alinhado com a cara Solo Leveling do plugin.
 - **1.6.6** - **RANK UP:** renamedo para "RANK UP" (nome exibido, ribbon, comando e aba); o `id` interno `rastreador-odeus` foi mantido para não quebrar a pasta/config do Obsidian. Publicação no GitHub.
 - **1.6.5** - **Checkbox desmarcável:** corrigido o "travamento" do ✓ dos hábitos — o `salvar()` reimportava a marcação antiga do arquivo do TaskForge e re marcava o hábito. Agora só são importadas as marcações que mudaram de verdade no app desde a última escrita do plugin (linha de base `_tfUltimoConteudo`); desmarcar no Rastreador vale, e marcar no app continua importando.
 - **1.6.4** - **Só a Quest Diária no TaskForge:** metas, projetos e treino foram removidos do arquivo (o app mostrava títulos esquisitos); o marcador de conclusão virou uma tag `#rh-hab-ID-DATA` porque o TaskForge exibia o comentário HTML `<!-- ... -->` como texto no título. Ida e volta dos hábitos mantida.
