@@ -1,6 +1,12 @@
 # RANK UP — O Sistema de Oodeus
 
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.6.6-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
+
+**Código:** https://github.com/oodeus369-byte/rank-up (público — contribuições e sugestões são bem-vindas).
+
+> **Nome no Obsidian:** o plugin passou a se chamar **RANK UP** na v1.6.6. O `id` interno continua `rastreador-odeus` (mudá-lo quebraria a pasta/config). Se a interface ainda mostrar "Rastreador de Hábitos", desabilite e habilite o plugin em Configurações → Plugins comunitários, ou reinicie o Obsidian — o nome antigo fica na memória até o recarregamento.
 
 ## Cadeia de dados (o que foi replicado)
 
