@@ -1435,6 +1435,22 @@
 .sl-levelup-nivel { font-size: 22px; color: #ffd166; letter-spacing: 0.2em; text-shadow: 0 0 14px rgba(255, 209, 102, 0.6); }
 .sl-levelup-rank { font-size: 14px; color: #cfe9ff; margin-top: 8px; letter-spacing: 0.14em; }
 
+/* ---- Gamificação da aba Treinos ---- */
+.rh-mapa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.rh-mapa-dia { border: 1px solid rgba(79,195,247,0.3); border-radius: 6px; padding: 6px 2px; text-align: center; background: rgba(5,14,30,0.8); }
+.rh-mapa-dia.feito { border-color: rgba(46,158,107,0.7); background: rgba(46,158,107,0.16); box-shadow: 0 0 10px rgba(46,158,107,0.3); }
+.rh-mapa-dia.hoje { border-color: #ffd166; }
+.rh-mapa-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.rh-mapa-valor { font-size: 15px; color: #4fc3f7; margin-top: 2px; }
+.rh-mapa-dia.feito .rh-mapa-valor { color: #7ee0a8; }
+.rh-selo { text-align: center; border: 1px solid rgba(79,195,247,0.3); border-radius: 8px; padding: 10px; background: rgba(5,14,30,0.8); opacity: 0.4; filter: grayscale(1); }
+.rh-selo.on { opacity: 1; filter: none; border-color: rgba(255,209,102,0.6); box-shadow: 0 0 14px rgba(255,209,102,0.25); }
+.rh-selo-ico { font-size: 24px; }
+.rh-selo-nome { font-size: 10px; font-weight: 800; color: #ffd166; margin-top: 4px; letter-spacing: 0.06em; }
+.rh-selo .rh-card-sub { font-size: 10px; }
+.sl-gate.rank-ficha { display: inline-block; margin-bottom: 8px; }
+button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--font-monospace); }
+
 /* ---- Curva dos Pilares no Histórico ---- */
 .rh-curva-pilares { width: 100%; height: auto; display: block; }
 .rh-curva-legenda { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }

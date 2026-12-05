@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.7.1';
+const VERSAO = '1.8.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3100,12 +3100,10 @@ class RastreadorView extends ItemView {
   /* -------------------- ABA: TREINOS -------------------- */
   renderTreinos() {
     const d = this.dados();
+    const hoje = chaveHoje();
     if (d.settings.sistemaAtivo !== false) {
-      const hoje = chaveHoje();
       const temHoje = (d.registroTreinos || []).some(r => r.data === hoje);
-      let seq = 0;
-      let cursor = temHoje ? hoje : deslocar(hoje, -1);
-      while ((d.registroTreinos || []).some(r => r.data === cursor)) { seq++; cursor = deslocar(cursor, -1); }
+      const seq = sequenciaTreinos(d);
       const semana = (d.registroTreinos || []).filter(r => r.data > deslocar(hoje, -7) && r.data <= hoje).length;
       const gate = el('div', 'sl-gate-diario ' + (temHoje ? ' conquistado' : ' pendente'));
       const esq = el('div', 'sl-gate-diario-esq');
@@ -3115,8 +3113,71 @@ class RastreadorView extends ItemView {
         (temHoje ? 'Treino de hoje registrado ✓' : 'Nenhum treino registrado hoje') +
         ' · ' + semana + ' nos últimos 7 dias · sequência ' + seq + ' 🔥'));
       gate.appendChild(esq);
-      if (!temHoje) gate.appendChild(el('span', 'sl-gate-diario-acao', 'REGISTRE O TREINO DE HOJE'));
+      if (!temHoje) {
+        const acao = el('button', 'sl-gate-diario-acao', '⚡ REGISTRAR TREINO DE HOJE');
+        acao.title = 'Registra o treino de hoje E marca o hábito Calistenia automaticamente';
+        acao.addEventListener('click', async () => { await this.plugin.registrarTreinoHoje(); });
+        gate.appendChild(acao);
+      }
       this.conteudo.appendChild(gate);
+
+      // HUD de treinos
+      const hud = el('div', 'rh-grade');
+      const metaSemanal = 5;
+      const painéis = [
+        ['Sequência atual', seq + ' 🔥', ''],
+        ['XP da semana', '+' + (semana * 30), ' gold'],
+        ['Treinos no mês', String((d.registroTreinos || []).filter(r => String(r.data).slice(0, 7) === hoje.slice(0, 7)).length), ' ok']
+      ];
+      for (const [rotulo, valor, classe] of painéis) {
+        const p = this.cartao(rotulo);
+        p.appendChild(el('div', 'rh-grande' + classe, valor));
+        hud.appendChild(p);
+      }
+      const prog = this.cartao('Progresso do Portão (meta semanal: ' + metaSemanal + ' treinos)');
+      prog.appendChild(this.barra(Math.min(100, Math.round(semana / metaSemanal * 100))));
+      prog.appendChild(el('div', 'rh-card-sub', semana + ' / ' + metaSemanal + ' treinos'));
+      hud.appendChild(prog);
+      this.conteudo.appendChild(hud);
+
+      // Mapa de calor da semana
+      const mapa = this.cartao('📅 Mapa da semana', 'Cada ✓ é um treino registrado');
+      const网格 = el('div', 'rh-mapa-semana');
+      for (const dia of mapaSemanaTreino(d)) {
+        const c = el('div', 'rh-mapa-dia' + (dia.feito ? ' feito' : '') + (dia.hoje ? ' hoje' : ''));
+        c.appendChild(el('div', 'rh-mapa-label', dia.nome));
+        c.appendChild(el('div', 'rh-mapa-valor', dia.feito ? '✓' : '·'));
+        c.title = dia.data + (dia.feito ? ' — treino registrado' : ' — sem treino');
+       网格.appendChild(c);
+      }
+      mapa.appendChild(网格);
+      this.conteudo.appendChild(mapa);
+
+      // Chefão de treino
+      const chef = chefaoTreino(d);
+      const chefCard = this.cartao('⚔️ Chefão Semanal de Treino');
+      const inner = el('div', 'sl-gate-diario ' + (chef.derrotado ? ' conquistado' : ' pendente'));
+      inner.appendChild(el('div', 'sl-gate-diario-titulo',
+        chef.derrotado ? '👹 DERROTADO — +50 🪙' : '👹 GUARDIÃO DO GINÁSIO — ' + chef.dano + ' / ' + chef.hpMax + ' HP'));
+      inner.appendChild(this.barra(Math.min(100, Math.round(chef.dano / chef.hpMax * 100)), 'sucesso'));
+      inner.appendChild(el('div', 'sl-gate-diario-sub',
+        'Cada treino causa 100 de dano. Derrote antes de domingo para ganhar +50 🪙.'));
+      chefCard.appendChild(inner);
+      this.conteudo.appendChild(chefCard);
+
+      // Selos de treino
+      const selos = this.cartao('🏅 Selos de Treino (conquistas)');
+      const gradeSelos = el('div', 'rh-grade');
+      for (const s of selosTreino(d)) {
+        const c = el('div', 'rh-selo' + (s.on ? ' on' : ''));
+        c.appendChild(el('div', 'rh-selo-ico', s.icone));
+        c.appendChild(el('div', 'rh-selo-nome', s.nome));
+        c.appendChild(el('div', 'rh-card-sub', s.desc));
+        c.title = s.on ? 'Conquista desbloqueada' : 'Ainda não desbloqueada';
+        gradeSelos.appendChild(c);
+      }
+      selos.appendChild(gradeSelos);
+      this.conteudo.appendChild(selos);
     }
     const topo = this.cartao('Treinos de calistenia', 'Réplica completa da página Treinos do Notion');
     topo.appendChild(this.botao('＋ Registrar treino', 'primario', () => this.modalTreino()));
@@ -3190,7 +3251,9 @@ class RastreadorView extends ItemView {
     const cardTreinos = this.cartao('T R E I N O S', 'Fichas de treino — último treino, intervalo e exercícios');
     const grade = el('div', 'rh-grade');
     for (const t of d.treinos) {
+      const rank = rankFicha(Number(t.qtdTreinos) || 0);
       const c = this.cartao(t.nome, (t.grupos || []).join(' · '));
+      c.insertBefore(el('span', 'sl-gate rank-ficha ' + rank.classe, '🏅 PORTÃO ' + rank.letra), c.firstChild);
       const dias = t.ultimoTreino ? diasEntre(t.ultimoTreino, chaveHoje()) : null;
       c.appendChild(el('div', 'rh-card-sub', 'Último Treino: ' +
         (t.ultimoTreino ? formatar(t.ultimoTreino, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—') +
@@ -3890,6 +3953,75 @@ class RastreadorView extends ItemView {
   }
 }
 
+/* ---------- Gamificação da aba Treinos ---------- */
+function chaveSegundaDe(chave) {
+  const [a, m, d] = chave.split('-').map(Number);
+  const dt = new Date(a, m - 1, d);
+  const dow = dt.getDay();
+  dt.setDate(dt.getDate() + (dow === 0 ? -6 : 1 - dow));
+  return chaveHoje(dt);
+}
+function mapaSemanaTreino(d, ate) {
+  const fim = ate || chaveHoje();
+  const segunda = chaveSegundaDe(fim);
+  const nomes = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+  const feitos = new Set((d.registroTreinos || []).map(r => r.data));
+  return nomes.map((nome, i) => {
+    const chave = deslocar(segunda, i);
+    return { nome, data: chave, feito: feitos.has(chave), hoje: chave === fim };
+  });
+}
+function sequenciaTreinos(d, ate) {
+  let cursor = ate || chaveHoje();
+  const feitos = new Set((d.registroTreinos || []).map(r => r.data));
+  if (!feitos.has(cursor)) cursor = deslocar(cursor, -1);
+  let seq = 0;
+  while (feitos.has(cursor) && seq < 400) { seq++; cursor = deslocar(cursor, -1); }
+  return seq;
+}
+function chefaoTreino(d) {
+  const g = d.gamificacao || (d.gamificacao = {});
+  const seg = chaveSegundaDe(chaveHoje());
+  const danoSemana = (d.registroTreinos || [])
+    .filter(r => r.data > deslocar(chaveHoje(), -7) && r.data <= chaveHoje()).length * 100;
+  if (!g.chefaoTreino || g.chefaoTreino.semana !== seg) {
+    const falhas = Number(g.chefaoTreino && g.chefaoTreino.fracassos) || 0;
+    g.chefaoTreino = {
+      semana: seg,
+      hpMax: Math.round(500 * Math.pow(1.25, Math.min(falhas, 8))),
+      dano: 0,
+      fracassos: falhas,
+      derrotado: false
+    };
+  }
+  const c = g.chefaoTreino;
+  if (!c.derrotado) c.dano = danoSemana;
+  if (!c.derrotado && c.dano >= c.hpMax) {
+    c.derrotado = true;
+    g.moedasBonus = (Number(g.moedasBonus) || 0) + 50;
+  }
+  return c;
+}
+function selosTreino(d) {
+  const total = (d.registroTreinos || []).length;
+  const semana = mapaSemanaTreino(d).filter(x => x.feito).length;
+  const seq = sequenciaTreinos(d);
+  return [
+    { icone: '🥉', nome: 'INICIADO', desc: '1º treino registrado', on: total >= 1 },
+    { icone: '🔥', nome: 'SEQUÊNCIA 3', desc: '3 dias seguidos', on: seq >= 3 },
+    { icone: '⚡', nome: 'SEMANA PERFEITA', desc: '5 treinos na semana', on: semana >= 5 },
+    { icone: '👑', nome: 'MESTRE', desc: '50 treinos no total', on: total >= 50 }
+  ];
+}
+function rankFicha(qtd) {
+  if (qtd >= 50) return { letra: 'S', classe: 's' };
+  if (qtd >= 20) return { letra: 'A', classe: 'a' };
+  if (qtd >= 10) return { letra: 'B', classe: 'b' };
+  if (qtd >= 3) return { letra: 'C', classe: 'c' };
+  if (qtd >= 1) return { letra: 'D', classe: 'd' };
+  return { letra: 'E', classe: 'e' };
+}
+
 /* ---------- Ponte com o TaskForge (tarefas em Markdown no cofre) ----------
    O TaskForge lê arquivos Markdown do cofre no formato Obsidian Tasks
    (`- [ ] Tarefa ⏰ 08:00 📅 AAAA-MM-DD`). Cada hábito leva um marcador
@@ -4169,6 +4301,40 @@ class RastreadorPlugin extends Plugin {
   /* -------------------- Ponte com o TaskForge -------------------- */
   caminhoTaskForge() {
     return taskForgeCaminho();
+  }
+  /* Registro rápido: um clique registra o treino de hoje E marca Calistenia */
+  async registrarTreinoHoje() {
+    const d = this.dados();
+    const hoje = chaveHoje();
+    if ((d.registroTreinos || []).some(r => r.data === hoje)) {
+      notificar('Treino de hoje já registrado ✅');
+      this.refresh();
+      return false;
+    }
+    const treino = (d.treinos || [])[0];
+    const registro = {
+      id: uid('reg'), data: hoje, treino: treino ? treino.id : 'A',
+      duracao: 60, dificuldade: 'Moderado', observacao: 'Registro rápido (Portão de Treino)'
+    };
+    d.registroTreinos = d.registroTreinos || [];
+    d.registroTreinos.push(registro);
+    if (treino) {
+      treino.qtdTreinos = (Number(treino.qtdTreinos) || 0) + 1;
+      if (!treino.ultimoTreino || hoje > treino.ultimoTreino) treino.ultimoTreino = hoje;
+    }
+    // AUTOMAÇÃO: marca o hábito Calistenia junto, sem precisar marcar depois
+    if (!d.registroDiario[hoje]) d.registroDiario[hoje] = {};
+    const habito = (d.habitos || []).find(h => h.id === 'calistenia');
+    const anterior = Number(d.registroDiario[hoje].calistenia) || 0;
+    const passo = Math.max(1, Number(habito && habito.metaDiaria) || 1);
+    d.registroDiario[hoje].calistenia = Math.max(anterior, passo);
+    this.incrementarTarefa('calistenia', Math.max(0, passo - anterior));
+    chefaoTreino(d);
+    await this.salvar();
+    await this.verificarSistema();
+    notificar('⚔️ Treino registrado + Calistenia marcada em ' + hoje);
+    this.refresh();
+    return true;
   }
   async sincronizarTaskForge() {
     const d = this.dados;
