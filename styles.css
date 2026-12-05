@@ -1435,6 +1435,17 @@
 .sl-levelup-nivel { font-size: 22px; color: #ffd166; letter-spacing: 0.2em; text-shadow: 0 0 14px rgba(255, 209, 102, 0.6); }
 .sl-levelup-rank { font-size: 14px; color: #cfe9ff; margin-top: 8px; letter-spacing: 0.14em; }
 
+/* ---- Curva dos Pilares no Histórico ---- */
+.rh-curva-pilares { width: 100%; height: auto; display: block; }
+.rh-curva-legenda { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.rh-curva-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border: 1px solid; border-radius: 10px;
+  font-family: var(--font-monospace); font-size: 10px; color: #d6ecff;
+  background: rgba(5, 14, 30, 0.6);
+}
+.rh-curva-ponto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
 /* ---- Capas nos cards de metas e projetos ---- */
 .rh-card-capa {
   display: block;

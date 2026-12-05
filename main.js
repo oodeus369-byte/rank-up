@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.7.0';
+const VERSAO = '1.7.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -316,12 +316,8 @@ function pctProjetoNoPeriodo(d, projeto, meses) {
   if (!metas.length) return 0;
   return Math.round(metas.reduce((s, m) => s + pctPeriodoMeta(d, m, meses), 0) / metas.length);
 }
-function calcPilar(d, pilar) {
-  // Cadeia rígida: o pilar é a média do progresso dos PROJETOS vinculados,
-  // e cada projeto vale 1, independentemente do número de metas.
-  // A meta é ÚNICA e atemporal: serve para todos os meses. O acompanhamento
-  // vem dos registros do mês corrente — o pilar é um termômetro do agora.
-  const mesAtual = chaveHoje().slice(0, 7);
+function calcPilarNoMes(d, pilar, mes) {
+  const mesAtual = mes || chaveHoje().slice(0, 7);
   const progressoProjeto = p => {
     const metas = metasDoProjeto(d, p);
     if (!metas.length) return 0;
@@ -341,7 +337,15 @@ function calcPilar(d, pilar) {
   const cru = base.length
     ? Math.round(base.reduce((s, p) => s + progressoProjeto(p), 0) / base.length)
     : 0;
-  return { metas, projetos, cru, pct: Math.max(0, Math.min(100, cru)) };
+  const pct = Math.max(0, Math.min(100, cru));
+  return { metas, projetos, cru, pct };
+}
+function calcPilar(d, pilar) {
+  // Cadeia rígida: o pilar é a média do progresso dos PROJETOS vinculados,
+  // e cada projeto vale 1, independentemente do número de metas.
+  // A meta é ÚNICA e atemporal: serve para todos os meses. O acompanhamento
+  // vem dos registros do mês corrente — o pilar é um termômetro do agora.
+  return calcPilarNoMes(d, pilar, chaveHoje().slice(0, 7));
 }
 function statusPilar(pct, settings) {
   if (pct >= (settings.equilibrioMin ?? 70)) return { classe: 'ok', texto: '🟢 EM EQUILÍBRIO' };
@@ -1339,6 +1343,63 @@ class DiaModal extends RhModal {
 }
 
 /* Gráficos de linha reutilizáveis (metas e projetos) */
+/* ---------- Curva dos Pilares (Histórico): 3 linhas no mesmo gráfico ---------- */
+function renderizarCurvaPilares(contentEl, series) {
+  const cores = ['#4fc3f7', '#ffd166', '#b48ef0']; // Corpo, Mente, Espírito
+  const ns = 'http://www.w3.org/2000/svg';
+  const rotulos = series[0]?.pontos.map(p => p.rotulo) || [];
+  const n = rotulos.length;
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 320 140');
+  svg.setAttribute('class', 'rh-chart-linha rh-curva-pilares');
+  // linhas de referência (100%, 70% equilíbrio, 40% atenção, 0%)
+  for (const [valor, cor, trace] of [[100, '#2e9e6b', '4 3'], [70, '#86b2d6', '3 4'], [40, '#d9a441', '3 4'], [0, '#55799a', '4 3']]) {
+    const y = 118 - valor * 1.02;
+    const linha = document.createElementNS(ns, 'line');
+    linha.setAttribute('x1', '12'); linha.setAttribute('x2', '310');
+    linha.setAttribute('y1', String(y)); linha.setAttribute('y2', String(y));
+    linha.setAttribute('stroke', cor); linha.setAttribute('stroke-opacity', '0.45');
+    linha.setAttribute('stroke-width', '1'); linha.setAttribute('stroke-dasharray', trace);
+    svg.appendChild(linha);
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x', '13'); txt.setAttribute('y', String(Math.max(9, y - 3)));
+    txt.setAttribute('fill', cor); txt.setAttribute('font-size', '7');
+    txt.textContent = valor + '%';
+    svg.appendChild(txt);
+  }
+  const x = i => 26 + i * (280 / Math.max(1, n - 1));
+  const y = v => 118 - v * 1.02;
+  series.forEach((s, si) => {
+    const pontos = s.pontos.map((p, i) => ({ x: x(i), y: y(p.valor) }));
+    const linha = document.createElementNS(ns, 'polyline');
+    linha.setAttribute('points', pontos.map(p => p.x + ',' + p.y).join(' '));
+    linha.setAttribute('fill', 'none');
+    linha.setAttribute('stroke', cores[si % cores.length]);
+    linha.setAttribute('stroke-width', '2');
+    svg.appendChild(linha);
+    pontos.forEach((p, i) => {
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', String(p.x)); c.setAttribute('cy', String(p.y));
+      c.setAttribute('r', i === pontos.length - 1 ? '4' : '2.5');
+      c.setAttribute('fill', cores[si % cores.length]);
+      const tit = document.createElementNS(ns, 'title');
+      tit.textContent = s.nome + ' · ' + s.pontos[i].rotulo + ': ' + s.pontos[i].valor + '%';
+      c.appendChild(tit); svg.appendChild(c);
+    });
+  });
+  contentEl.appendChild(svg);
+  const legenda = contentEl.createDiv({ cls: 'rh-curva-legenda' });
+  series.forEach((s, si) => {
+    const chip = legenda.createEl('span', { cls: 'rh-curva-chip' });
+    chip.style.borderColor = cores[si % cores.length];
+    chip.createEl('i', { cls: 'rh-curva-ponto' }).style.background = cores[si % cores.length];
+    chip.appendChild(document.createTextNode(s.nome + ' ' + (s.pontos[s.pontos.length - 1]?.valor ?? 0) + '%'));
+  });
+  contentEl.createEl('div', {
+    cls: 'rh-chart-nota',
+    text: 'Cada mês é avaliado com a mesma cadeia (hábitos → metas → projetos → pilar). Linha tracejada: 100% alvo, 70% equilíbrio, 40% atenção.'
+  });
+}
 function renderizarGraficos(contentEl, series) {
   const corDaSerie = pontos => {
     const atual = pontos[pontos.length - 1].valor;
@@ -3370,6 +3431,21 @@ class RastreadorView extends ItemView {
     }
     stats.appendChild(gradeStats);
     this.conteudo.appendChild(stats);
+
+    // ---- Curva dos Pilares ao longo dos meses ----
+    const curva = this.cartao('Curva dos Pilares',
+      'Últimos 12 meses · os três pilares na mesma linha do tempo');
+    const mesesCurva = ultimosMeses(12);
+    const seriesPilares = d.pilares.map(pil => ({
+      nome: pil.nome,
+      pontos: mesesCurva.map(m => ({
+        rotulo: NOMES_MESES[Number(m.slice(5)) - 1] + '/' + m.slice(2, 4),
+        valor: calcPilarNoMes(d, pil, m).pct
+      }))
+    }));
+    if (seriesPilares.length) renderizarCurvaPilares(curva, seriesPilares);
+    else curva.appendChild(el('div', 'rh-card-sub', 'Sem pilares cadastrados ainda.'));
+    this.conteudo.appendChild(curva);
 
     // ---- Tabela por hábito, com janela navegável ----
     const n = Math.max(7, Math.min(60, Number(d.settings.diasHistorico) || 14));
