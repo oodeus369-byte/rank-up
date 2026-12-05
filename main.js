@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.6.7';
+const VERSAO = '1.6.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -430,8 +430,10 @@ function calcMetaFinal(d, meta) {
   const cru = Math.round(feito / alvo * 100);
   return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
 }
-function calcMeta(d, meta) {
-  const feito = feitoMeta(d, meta);
+function calcMeta(d, meta, mes) {
+  // A meta é única e serve para todos os meses. O progresso que interessa é
+  // sempre o do mês corrente — obtido dos registros diários do hábito.
+  const feito = feitoMetaNoMes(d, meta, mes || chaveHoje().slice(0, 7));
   const alvo = Number(meta.qtdMeta) || 1;
   const cru = Math.round((feito / alvo) * 100);
   return {
@@ -480,6 +482,15 @@ function pctProjetoNoPeriodo(d, projeto, meses) {
 function calcPilar(d, pilar) {
   // Cadeia rígida: o pilar é a média do progresso dos PROJETOS vinculados,
   // e cada projeto vale 1, independentemente do número de metas.
+  // A meta é ÚNICA e atemporal: serve para todos os meses. O acompanhamento
+  // vem dos registros do mês corrente — o pilar é um termômetro do agora.
+  const mesAtual = chaveHoje().slice(0, 7);
+  const progressoProjeto = p => {
+    const metas = metasDoProjeto(d, p);
+    if (!metas.length) return 0;
+    const cru = Math.round(metas.reduce((s, m) => s + calcMeta(d, m, mesAtual).cru, 0) / metas.length);
+    return Math.max(0, Math.min(100, cru));
+  };
   const projetos = (pilar.projetoIds || []).map(id => d.projetos.find(p => p.id === id)).filter(Boolean);
   const vistos = new Set();
   const metas = [];
@@ -491,7 +502,7 @@ function calcPilar(d, pilar) {
   const comMetas = projetos.filter(p => metasDoProjeto(d, p).length);
   const base = comMetas.length ? comMetas : projetos;
   const cru = base.length
-    ? Math.round(base.reduce((s, p) => s + calcProjeto(d, p).pct, 0) / base.length)
+    ? Math.round(base.reduce((s, p) => s + progressoProjeto(p), 0) / base.length)
     : 0;
   return { metas, projetos, cru, pct: Math.max(0, Math.min(100, cru)) };
 }
@@ -3596,7 +3607,7 @@ class RastreadorView extends ItemView {
     const linhaBase = el('div', 'rh-form-linha');
     linhaBase.appendChild(el('label', 'rh-label', 'Status do pilar calculado por'));
     const selBase = el('select', 'rh-input');
-    for (const op of [['metas', 'Progresso das metas'], ['hoje', 'Hábitos de hoje']]) {
+    for (const op of [['metas', 'Progresso das metas (mês atual)'], ['hoje', 'Hábitos de hoje']]) {
       const opcao = el('option', '', op[1]);
       opcao.value = op[0];
       selBase.appendChild(opcao);
