@@ -1,0 +1,143 @@
+# RANK UP — O Sistema de Oodeus
+
+Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
+
+## Cadeia de dados (o que foi replicado)
+
+```
+Hábitos (diário, 10 hábitos)
+   ↓  marcação diária / contador
+Tarefas de Hábitos  →  Quantidade (Calistenia 24, Bíblia 66, Estudo 375...), XP, Level
+   ↓
+Metas  →  Qtd. Meta, Mês/Ano, Progresso, Recompensa
+   ↓  vínculo com Projeto
+Projetos  →  Área, Prazo, Status, Progresso (média das metas), Vision Board
+   ↓  (cadeia rígida: o pilar recebe progresso somente via projetos)
+Pilares da Vida  →  Corpo / Mente / Espírito
+                    Progresso (média das metas dos projetos) + Status
+Treinos A/B/C  →  Diário de treinos alimenta o hábito Calistenia
+```
+
+O progresso **não é copiado do Notion**: ele é recalculado a partir dos registros diários.
+- Meta: mensal (`Mês = AAAA-MM`). `Qtd. Meta` é o **alvo do mês**; `Qtd. Feito` vem do **contador do hábito vinculado** ou de **lançamentos manuais** (campo `Origem`). Meta atingida quando `feito ≥ alvo`. O mês original do Notion (`03/2026`, com `Qtd. Feito` vazio) ficou em `mesNotion`.
+- **Meta final** (opcional): campo `Meta final` (ex.: 300 páginas) com `Data de início`. O plugin soma o `Qtd. Feito` de cada mês desde o início e mostra uma segunda barra no detalhe da meta: `180/300 (60%)` → `🎯 FINALIZADO` quando batido. Ex.: 3 páginas/dia → 90/mês → 300 em ~100 dias. `0` = sem objetivo final.
+- **Conversão da frequência em alvo mensal:** ao editar a frequência de um hábito, as metas vinculadas recebem automaticamente: 1×/semana → 4, 2× → 8, 3× → 12, 4× → 16, 5× → 20, 6× → 24, 7× → 28, diário → 30, mensal N → N. Se o hábito tiver **Quantidade por dia** maior que 1 (ex.: 1000 passos), esse valor multiplica o alvo: 1000 × 30 = 30.000 no mês. Alvos digitados manualmente na meta são preservados (`qtdMetaAuto: false`). Metas com origem manual não são alteradas.
+- **Contador editável:** no hábito do tipo contador, clique no número do meio para digitar a quantidade do dia direto (ex.: 1000 de uma vez). Os botões `+`/`−` somam/subtraem uma **Quantidade por dia** por vez.
+- Projeto: média das metas vinculadas.
+- Pilar: média do **progresso dos projetos vinculados**, cada projeto com peso 1; status por limiar configurável (padrão: ≥70% equilíbrio, ≥40% atenção, abaixo = desequilíbrio). Em **Ajustes** você pode trocar a base do status para **Hábitos de hoje** (feedback imediato).
+
+## Painel e abas
+
+**Pilares da Vida é um painel fixo no topo**, não uma aba: ao abrir o plugin você bate de cara com Corpo, Mente e Espírito (status e progresso). Clique num pilar para entrar nos detalhes — metas, projetos, vínculos — e use **← Voltar** para sair.
+
+**Como ler os dois números do pilar:** o **% grande** é o *status do pilar* — por padrão, o **progresso das metas** que chegam pelos projetos (cadeia hábitos → metas → projetos → pilar). Em Ajustes você pode trocar a base para "Hábitos de hoje" (feedback imediato). O **% pequeno** é o complemento: no modo padrão mostra `hoje: X/Y hábitos`; se você trocar a base para "Hábitos de hoje", ele passa a mostrar `metas: N%`. Assim os dois números nunca ficam repetidos — um mostra a caminhada, outro mostra o dia. Ambos têm `title` (tooltip) e legenda fixa no painel.
+
+Abas:
+
+- **Hoje** — vira a **⚔ Quest Diária** quando o Sistema está ativo: anel de progresso, `feitos/total`, XP ganho no dia, itens da quest agrupados por pilar, atalhos de treino/avaliação e status dos pilares. Completar todos os itens vale o bônus da quest.
+- **Hábitos** — todos os hábitos com acumulado, sequência atual/recorde e histórico recente; criar/editar/excluir.
+- **Metas · Portões** — cada meta é um **portão**: o **rank** (E→S) vem da Qtd. Meta, o selo mostra **FECHADO / ABERTO / CONQUISTADO** e conquistar vale XP. Visão geral agrupada por projeto. **Clique numa meta** para abrir o detalhe: definição (origem, hábito, alvo, mês, projeto, tipo, recompensa), acompanhamento dia a dia do mês, lançamentos manuais e botões de editar/lançar/abrir projeto/excluir. O pop-up também traz um quadro **🗓 Histórico mensal** (recolhível), com os meses já passados agrupados por ano, mostrando `feito/alvo (%)` e o selo **✅ BATIDA** ou **❌ NÃO BATIDA** de cada mês. Ele é lido dos registros diários, então não depende do `Mês` atual da meta.
+
+No **fim do pop-up**, três gráficos **individuais daquela meta**, cada um no seu quadro recolhível (`<details>`): **mensal** (12 meses), **bimestral** (6 bimestres) e **trimestral** (4 trimestres) — todos com o **mesmo formato**: linha com área preenchida, colorida por tendência (🟢 sobe / 🔴 desce / 🟡 estável), linha tracejada no alvo (100%), ✓ nos pontos onde a meta foi atingida, setas ▲/▼ entre períodos e ponto atual destacado. O cabeçalho de cada quadro já mostra o valor e a seta; o mensal abre por padrão. Não há gráfico agregado de todas as metas, nem pizza/barras.
+- **Projetos · Missões Principais** — agrupados por pilar (💪 Corpo / 🧠 Mente / 🧘 Espírito; projetos sem pilar vão em "Sem pilar"), cada cartão com **chip da missão** (rank E→S e recompensa em XP). **Clique num projeto** para abrir o detalhe: status automático (🏁 Concluído / ⚠ Atrasado / Em andamento / Não iniciado), dias restantes, comparação **tempo decorrido × progresso** (selo "✅ No ritmo do prazo" ou "⚠ Atrás do prazo"), definição, dropdown **Pilar vinculado** (troca o vínculo sem precisar ir ao pilar), metas clicáveis e os **três gráficos de linha** (mensal/bimestral/trimestral) no mesmo formato dos gráficos de metas, medindo a média do progresso das metas do projeto em cada período.
+- **Treinos** — réplica da página do Notion: Diário de Tarefas (39 registros, com filtros A/B/C), Grupos Musculares (12, clicáveis — abrem os exercícios do grupo, com imagem anexável), Treinos A/B/C, biblioteca de Exercícios (15, com campo **Treino responsável** A/B/C — ao criar/editar, o exercício entra automaticamente na ficha escolhida — e botões **📷 Anexar imagem**, **🎬 Anexar vídeo** e **🔗 Adicionar link** no formulário) e Avaliação Corporal (25, em **galeria**: foto em cima, legenda com título e todas as informações — data, peso, PGC, gordura, IMC e status — uma por linha; clique abre detalhe com capa + várias imagens; o formulário de nova/edição tem botões **📷 Anexar capa** e **＋ Anexar imagem** — as demais imagens ficam em miniatura e podem ser removidas). **Clique num dia do diário** para abrir o registro com todos os campos, os exercícios da ficha e os hábitos marcados naquela data; botões de editar, abrir dia no Rastreador, abrir ficha e excluir.
+- **Histórico** — calendário mensal **com setas ‹ › para trocar de mês** (clique num dia abre o dia), **estatísticas do mês em foco** com **rank do mês** (S/A/B/C/D/E pela conclusão média) além de conclusão, melhor sequência 🔥, metas batidas, treinos, dias registrados e XP — cada card explica o que é no tooltip — e **histórico por hábito com janela navegável** (setas ‹ › andam na tabela e o botão *hoje* volta para os últimos N dias; dias sem o hábito programado ficam apagados).
+- **Ajustes** — organizado em seções: **Cálculo** (limiares, base do status do pilar, meta semanal padrão), **Histórico** (dias da tabela, 7–60), **O Sistema** (atalho do Status do Jogador, Loja, nome/avatar do jogador, ativação, valores de XP, som e imagem de fundo), **Dados e backups** (backup manual, export/import JSON, nota Markdown, reset, backup automático) e **Sobre**.
+
+## O Sistema (gamificação estilo Solo Leveling)
+
+Uma faixa holográfica **◈ O SISTEMA** fica no topo do painel, acima dos Pilares, com **JOGADOR · rank (E→Monarca) · Nível · barra de XP · pontos disponíveis** e o botão **Status do Jogador**. Tudo é calculado dos seus registros — nada precisa ser digitado.
+
+- **XP:** cada hábito concluído no dia vale `xpHabito` (padrão 10), completar a **quest diária** inteira vale `xpQuest` (padrão 50) e cada **portão (meta) conquistado** vale `xpMeta` (padrão 100). O XP herdado do Notion continua contando como base. Os três valores e o on/off do Sistema ficam em **Ajustes → O Sistema**.
+- **Nível:** 100 XP para o nível 2, e +50 por nível seguinte (100/150/200/…). Cada nível concede **3 pontos de atributo**.
+- **Rank:** E (1–9) → D (10–19) → C (20–29) → B (30–39) → A (40–49) → S (50–59) → Ranque Nacional (60–79) → **Monarca das Sombras** (80+).
+- **Atributos** (no Status do Jogador): 💪 Força, ❤️ Vigor, 🧠 Inteligência, 👁️ Percepção, 🔥 Vontade, ✨ Fé — base 5 + pontos investidos + bônus do pilar (a cada 10% de progresso do pilar = +1). Os pontos se gastam com o botão `+`.
+- **Quest Diária (aba Hoje):** os itens do dia são os itens da quest; o card mostra `feitos/total`, XP do dia e o aviso de faltantes. Ao completar tudo, o Sistema confirma o bônus.
+- **Portões (aba Metas):** rank do portão pela Qtd. Meta (≥30 D, ≥60 C, ≥150 B, ≥300 A, ≥500 S) e selo FECHADO/ABERTO/CONQUISTADO.
+- **Notificações do Sistema:** janela holográfica `[ NOTIFICAÇÃO DO SISTEMA ]` ao subir de nível (LEVELUP!), subir de rank (RANK UP!), completar a quest do dia e desbloquear **títulos** — 19 conquistas (🔰 Iniciado, 🔥 Persistente, ⚔️ Inabalável, 🎯 Caçador de Metas, ⚡ Ascendente, 🌟 Veterano, 👑 Elite, 💠 Lenda, medalhas de rank, 🏋️ Guerreiro, 💀 Lenda da Calistenia, 📐 Observador, 🗡️ Caçador de Missões, 🐉 Domador de Dragões…). O Status do Jogador mostra os títulos obtidos e os trancados com `???:`.
+- **Missões Principais (Projetos):** cada projeto é uma missão com **rank E→S** (pelo número de metas: 1–2=E, 3=D, 4–5=C, 6–7=B, 8–9=A, ≥10=S) e **recompensa em XP** (100 + 100×rank: E=100 … S=600) que entra no XP total quando a missão chega a 100%. O Sistema notifica `MISSÃO CONCLUÍDA` e há títulos 🗡️ e 🐉 para concluí-las.
+- **Curva de nível:** dentro do **Status do Jogador**, um gráfico de linha neon com sua subida de XP/nível mês a mês (com tooltip por mês e o nível atual destacado em dourado).
+- **Rank do mês (Histórico):** o mês em foco recebe um selo de rank pela conclusão média — S ≥95%, A ≥85%, B ≥70%, C ≥55%, D ≥40%, E <40%.
+- **Portão de Treino (Treinos):** banner no topo da aba indicando o portão do dia — 🟠 **FECHADO/pulsante** quando não há treino registrado hoje (com chamada "REGISTRE O TREINO DE HOJE") ou 🟢 **ABERTO** quando já registrou; traz também treinos nos últimos 7 dias e a sequência 🔥.
+- **Moedas 🪙 e Loja do Sistema:** a faixa mostra seu saldo — **1 moeda a cada 10 XP** acumulados + bônus de baús/chefões/missões secretas − compras. O botão **🪙 Loja** abre a loja: cadastre recompensas reais (filme, lanche, jogo…) com preço em moedas e resgate quando quiser. O XP nunca é gasto — só as moedas.
+- **Baú da Quest Diária (aba Hoje):** ao completar a quest, o card **🎁 BAÚ DA QUEST** libera; abrir sorteia **moedas (20–50)** ou um **prêmio da loja** (fica em "Prêmios de baú" para resgatar grátis).
+- **Chefão Semanal (aba Hoje):** toda semana nasce um chefão (GOLEM DE PEDRA, REI GOBLIN, HIDRA DAS SOMBRAS…) com **barra de vida** — o dano é o **XP da semana** (segunda a domingo). Derrubar vale **+50 🪙**; não derrubar até domingo ele **volta com 25% mais vida** (até ×3, acumulando o aviso "×N mais forte").
+- **Missão Secreta (aba Hoje):** todo dia o Sistema sorteia **uma missão oculta** pela data (registrar treino, abrir uma aba, visitar o Status, completar a quest…); concluir avisa `MISSÃO SECRETA CONCLUÍDA` e vale **+25 🪙**.
+- **Trilha de Ranks (Status do Jogador):** os 8 ranks num trilho horizontal — os alcançados acendem, o atual pulsa em dourado.
+- **Relatório semanal:** todo **domingo** o Sistema entrega um resumo (XP da semana, nível, melhor sequência, chefão e saldo de moedas).
+- **Aura do Rank (banner):** a faixa ganha uma aura que muda de cor com o rank (cinza E → azul D/C/B → violeta A → vermelho S → dourado Nacional → roxo Monarca pulsante).
+- **Nome e avatar do Jogador:** em **Ajustes → O Sistema → Jogador** defina nome e emoji — aparecem no banner e no Status.
+- **Efeitos sonoros:** sons sintetizados (level up, rank up, quest, compra, baú, chefão) via Web Audio — sem arquivo e sem internet; ligue/olume em **Ajustes → O Sistema → Som**.
+- **Nível por pilar:** cada pilar do banner ganha um selo **`NV X`** (área de treinamento) — sobe a cada 10% de progresso do pilar (máx. 10), com tooltip mostrando quanto falta; o detalhe do pilar mostra o nível grande com o bônus de atributo correspondente.
+- **Desligar:** Ajustes → O Sistema → desmarcar "Ativar o Sistema" — as abas voltam ao formato sem gamificação, sem perder dados.
+
+### Aparência (tema próprio do plugin)
+
+O plugin tem **tema escuro próprio, independente do tema do Obsidian** — mesmo com tema claro instalado, por dentro tudo é azul-escuro holográfico (variáveis de cor reescritas dentro da view, mais o `color-scheme: dark`).
+
+- **Parede de fundo:** gradiente escuro com brilho em cima/embaixo e **matriz de pontos** azuis no estilo janela do Sistema. Em **Ajustes → O Sistema → Aparência** dá para escolher uma **imagem de fundo própria** (copia para `Mídias/Imagens`) ou remover — a imagem fica sob um véu escuro para o conteúdo continuar legível.
+- **Cards = painéis do Sistema:** borda azul neon, **cantos decorados** (colchetes L), título em fonte mono com `[ COLCHETES ]` maiúsculo e brilho no hover; os cartões clicáveis sobem 2px ao passar o mouse.
+- **Animações:** barra de XP pulsando, botões do Sistema com pulso de brilho, notificações com fade, selo ✓ da quest completa com "pop" e abas ativas com texto neon.
+- **Overlay de LEVEL UP:** ao subir de nível, uma tela inteira com `LEVEL UP!` em brilho pulsante, o nível em dourado e o rank — desaparece sozinha em ~2,5 s.
+- **Portal:** a meta conquistada ganha um selo de portão com brilho dourado/azul deslizante (efeito de portal abrindo).
+- Fonte: **mono do sistema** (`--font-monospace`) nas interfaces do Sistema — sem dependência de internet.
+
+## Comandos
+
+- `Rastreador de Hábitos: abrir`
+- `Rastreador de Hábitos: registrar treino`
+- `Rastreador de Hábitos: exportar nota do dia`
+
+## Calendário integrado (Full Calendar Remastered)
+
+No fim da aba **Hábitos** há um calendário mensal com **grade própria**, lido diretamente dos registros do plugin — por isso as marcações aparecem no dia correto imediatamente.
+
+- Cada dia mostra `feitos/programados`, cor crescente (vazio → parcial → completo) e 🏋 quando há treino. Navegue pelos meses com `‹` / `›`.
+- **Clique num dia** abre um pop-up com os hábitos feitos e não feitos naquele dia, agrupados por pilar, mais os treinos; o botão **Abrir este dia no Rastreador** leva à aba Hoje naquela data.
+- O plugin também gera `Rastreador de Hábitos/habitos.ics` com um evento por dia (hábitos concluídos + treinos). Na primeira conexão, ele pede autorização via `PublicAPI.requestAccess` e cria a fonte ICS `ical_rastreador_habitos` com o nome **Hábitos** no Full Calendar; o token fica em `settings.fcToken`.
+- Botões: **Sincronizar .ics** (reescreve o arquivo e força a recarga do FCR) e **Abrir no Full Calendar** (calendário completo, com seus compromissos).
+
+O embed `fc-calendar` dentro de uma view customizada não renderiza de forma confiável — por isso a grade do painel é própria, enquanto o Full Calendar continua sendo o destino externo dos eventos.
+
+## Como os números são calculados
+
+- **Hábitos não são recriados todo dia:** a lista é fixa (10 hábitos do Notion) e se repete em qualquer data. O registro diário é criado automaticamente na primeira marcação daquele dia.
+- **Frequência (por hábito):** em Hábitos → ✎ cada hábito tem `Frequência` = `Todos os dias`, `N× por semana` ou `N× por mês`, com `Vezes` e `Dias da semana` opcionais (`0=dom, 1=seg… 6=sáb`; vazio = distribuição automática: 2× → seg/qui, 3× → seg/qua/sex, 4× → seg/ter/qui/sex). O anel de "Hoje" e a sequência contam só os dias programados; hábitos fora do dia aparecem esmaecidos, mas podem ser marcados à parte. `Qtd. Meta` das metas vinculadas é ajustada automaticamente pela conversão ×4 (diário → 30, 3×/semana → 12 etc.; veja acima).
+- **Qtd. Feito (aba Hábitos):** contador da tarefa de hábito. Soma o valor original trazido do Notion (ex.: Calistenia 24, Bíblia 66, Estudo 375) com cada marcação feita aqui. Desmarcar subtrai; contadores `+`/`−` somam a diferença real. Registrar um treino também conta como Calistenia.
+- **Sequência:** dias consecutivos com marcação, e o recorde histórico.
+- **Tarefas → Metas:** `Qtd. Feito ÷ Qtd. Meta` dentro do **mês da meta**. Se `Origem = hábito`, conta as marcações/contador daquele mês; se `Origem = manual`, soma os lançamentos feitos pelo botão **＋ Lançar**.
+- **Projetos:** média das metas vinculadas. **Pilares:** média do **progresso dos projetos vinculados** — cada projeto pesa 1, independentemente de quantas metas tenha (cadeia rígida; vínculos diretos de meta não são usados). Exemplo: projeto A com 0% e projeto B com 100% → pilar com 50%, mesmo que A tenha 5 metas e B só 1. Projetos sem metas ficam de fora da média.
+- **XP e Level (Sistema):** o XP total = base do Notion + `xpHabito` por hábito concluído em cada dia + `xpQuest` por dia com a quest completa + `xpMeta` por portão conquistado. É recalculado dos registros (desmarcar desfaz o XP). O campo `Level` antigo do Notion virou apenas histórico — o nível agora vem do XP.
+
+## Mídias e anexos
+
+- Em qualquer campo de texto dos formulários, digitar **`[[`** abre um seletor com busca e miniaturas das fotos (`Mídias/Imagens`) e vídeos (`Mídias/Vídeos`) do cofre; clicar insere `[[arquivo]]`.
+- Os botões **📷 Anexar foto** e **🎬 Anexar vídeo** copiam o arquivo escolhido para essas pastas (criadas automaticamente) e guardam a wikilink.
+- Grupos musculares, exercícios e avaliações corporais aceitam imagem. O detalhe de cada um mostra a mídia com prévia (imagem ou player de vídeo).
+
+## Histórico de versões
+
+- **1.6.6** - **RANK UP:** renamedo para "RANK UP" (nome exibido, ribbon, comando e aba); o `id` interno `rastreador-odeus` foi mantido para não quebrar a pasta/config do Obsidian. Publicação no GitHub.
+- **1.6.5** - **Checkbox desmarcável:** corrigido o "travamento" do ✓ dos hábitos — o `salvar()` reimportava a marcação antiga do arquivo do TaskForge e re marcava o hábito. Agora só são importadas as marcações que mudaram de verdade no app desde a última escrita do plugin (linha de base `_tfUltimoConteudo`); desmarcar no Rastreador vale, e marcar no app continua importando.
+- **1.6.4** - **Só a Quest Diária no TaskForge:** metas, projetos e treino foram removidos do arquivo (o app mostrava títulos esquisitos); o marcador de conclusão virou uma tag `#rh-hab-ID-DATA` porque o TaskForge exibia o comentário HTML `<!-- ... -->` como texto no título. Ida e volta dos hábitos mantida.
+- **1.6.3** - **Caminho correto do TaskForge confirmado pelo print:** o arquivo passou a ser gravado em `TaskNotes/Tasks/TaskForge - Tarefas.md` — exatamente a pasta "Local do Cofre" configurada no app (`/storage/emulated/0/Obsidian/Oodeus/TaskNotes/Tasks/`). Na raiz do cofre as tarefas não apareciam no celular.
+- **1.6.2** - **Arquivo na raiz do cofre:** o `TaskForge - Tarefas.md` passou a ser gravado na raiz (mesma pasta que o TaskForge abre), sem cópia em subdiretório; corrigido o reset e documentado o diagnóstico de sincronização.
+- **1.6.1** - **Correção do reset:** redefinir os dados não reaporta mais as marcações antigas do arquivo do TaskForge (o reset agora vale de verdade); documentação de teste do TaskForge.
+- **1.6.0** - **TaskForge + capas + avisos temáticos:** ponte com o app TaskForge (`TaskNotes/Tasks/TaskForge - Tarefas.md` — a mesma pasta que o app abre; na raiz do cofre as tarefas não apareciam) em formato Obsidian Tasks em formato Obsidian Tasks: agenda de 7 dias, treino, metas e projetos, com ⏰ horário configurável; marcar um hábito no app registra a conclusão no plugin — ida e volta), **capas nos cards de metas e projetos** (botão 📷 na aba e no detalhe; foto vira imagem no topo, informações abaixo; sem foto o card fica como antes) e **notificações do plugin** com a paleta azul do Sistema (só os avisos deste plugin).
+- **1.5.1** - **Tema dos modais**: todos os 16 modais do plugin (formul�rios, detalhes, Loja, Sistema, Ajustes etc.) agora usam a paleta azul do Sistema em vez das cores do tema do Obsidian - classe base `RhModal` no main.js + vari�veis do tema reaplicadas no `styles.css` (t�tulos, campos, bot�es, checkboxes, menus e barras).
+- **1.5.0** - **Economia e mundo vivo:** Loja do Sistema com moedas 🪙 (derivadas do XP — o XP nunca é gasto), Baú da Quest Diária (sorteia moedas ou prêmio da loja), Chefão Semanal com barra de vida (dano = XP da semana; falhar = volta mais forte ×1.25), Missão Secreta diária (+25 🪙), Trilha de Ranks no Status, Relatório semanal de domingo, Aura do Rank no banner, nome/avatar do Jogador, nível por pilar (NV X) e efeitos sonoros sintetizados (Web Audio, volume ajustável).
+- **1.4.0** — **Missões Principais** (projetos com rank E→S e recompensa em XP + notificação e títulos 🗡️/🐉), **curva de nível** no Status do Jogador, **rank do mês** no Histórico e **Portão de Treino** na aba Treinos (pendente pulsando / aberto com sequência e últimos7 dias).
+- **1.3.0** — **Aparência Solo Leveling**: tema escuro próprio independente do tema do Obsidian, parede de fundo com matriz de pontos (e imagem de fundo personalizável em Ajustes), cards como painéis do Sistema com colchetes e cantos decorados, animações (barra de XP, botões, selo da quest), overlay de LEVEL UP em tela cheia e brilho de portal na meta conquistada.
+- **1.2.0** — **O Sistema (gamificação estilo Solo Leveling)**: faixa com Jogador/rank/nível/XP nos Pilares, Quest Diária na aba Hoje, Portões nas Metas, Status do Jogador com atributos e 17 títulos, notificações holográficas (LEVELUP!, RANK UP!, quest completa, títulos) e ajustes de XP.
+- **1.1.0** — aba Treinos completa (diário clicável, grupos com imagem e multisseleção, exercícios com mídia e vínculo A/B/C, avaliação em galeria); gráficos de linha para metas e projetos; histórico mensal; meta final opcional; seletor de mídia `[[`; abas **Histórico** e **Ajustes** reformuladas (navegação de mês, estatísticas do mês, tabela navegável e seções nos ajustes); formulários de avaliação/exercício com botões de anexar capa, imagens, vídeo e link.
+- **1.0.0** — versão inicial: painel de pilares, hábitos, metas, projetos, calendário integrado ao Full Calendar e backups.
+
+## Dados
+
+Tudo é salvo em `data.json` dentro da pasta do plugin. Backups automáticos a cada 10 salvamentos (ou manuais) ficam em `backups/`, com retenção configurável (padrão: 8).
+
+`Exportar nota do dia` grava `Rastreador de Hábitos/AAAA-MM-DD — Rastreador.md` dentro do cofre, com frontmatter e checkboxes — integrável com Dataview.
+
+## Instalação
+
+Copie esta pasta para `<cofre>/.obsidian/plugins/rastreador-odeus/` e habilite em Configurações → Plugins comunitários.

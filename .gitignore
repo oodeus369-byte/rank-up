@@ -1,0 +1,11 @@
+# Dados pessoais e segredos — NUNCA publicar
+data.json
+backups/
+
+# Arquivos locais do Obsidian / sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# Git interno
+.git/
