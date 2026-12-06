@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.2';
+const VERSAO = '1.8.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1962,10 +1962,18 @@ class RegistroModal extends RhModal {
     if (r.observacao) new Setting(contentEl).setName('Observação').setDesc(r.observacao);
 
     if (ficha) {
-      contentEl.createEl('h3', { text: 'Exercícios do ' + ficha.nome });
+      contentEl.createEl('h3', { text: 'Exercícios do ' + ficha.nome + ' (clique para abrir)' });
+      if (!(ficha.exercicios || []).length) contentEl.createEl('p', { text: 'Nenhum exercício nesta ficha.' });
       for (const ex of (ficha.exercicios || [])) {
-        contentEl.createEl('p', { text: '• ' + ex.nome + ' — ' + ex.series + '×' + ex.repeticoes +
-          (ex.peso ? ' · ' + ex.peso : '') });
+        const livro = (d.bibliotecaExercicios || []).find(x => x.nome === ex.nome) || ex;
+        const botao = contentEl.createEl('button', {
+          cls: 'rh-exercicio-linha',
+          text: '› ' + ex.nome + ' — ' + ex.series + '×' + ex.repeticoes +
+            (ex.peso ? ' · ' + ex.peso : '') +
+            (livro.fotoArquivo ? ' 📷' : '') + (livro.videoArquivo || livro.videoUrl ? ' 🎬' : '')
+        });
+        botao.title = 'Abrir detalhe de ' + ex.nome + ' (observação, fotos e vídeos)';
+        botao.addEventListener('click', () => new ExercicioModal(this.app, livro, this.view).open());
       }
     }
 
