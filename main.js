@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.1';
+const VERSAO = '1.8.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1920,6 +1920,10 @@ class ExercicioModal extends RhModal {
         this.close();
         this.view.modalEditarExercicio(ex);
       }))
+      .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
+        this.view.excluirExercicio(ex);
+        this.close();
+      }))
       .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
   }
   onClose() { this.contentEl.empty(); }
@@ -2102,7 +2106,7 @@ class AvaliacaoModal extends RhModal {
       .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
         if (!confirm('Excluir a avaliação de ' + a.data + '?')) return;
         this.view.plugin.dados.avaliacoes = (this.view.plugin.dados.avaliacoes || [])
-          .filter(x => x.id !== a.id && x.data !== a.data);
+          .filter(x => x.id !== a.id);
         this.view.plugin.salvar();
         this.close();
       }))
@@ -3284,7 +3288,7 @@ class RastreadorView extends ItemView {
     biblioteca.appendChild(this.botao('＋ Novo exercício', 'primario', () => this.modalNovoExercicio()));
     const tabelaEx = el('div', 'rh-tabela rh-tabela-ex');
     const cabEx = el('div', 'rh-linha-tabela rh-cabecalho-tabela');
-    for (const nome of ['Grupos Musculares', 'Exercício', 'Treino', 'Séries', 'Reptições', 'Peso', 'Observação', 'Mídia']) {
+    for (const nome of ['Grupos Musculares', 'Exercício', 'Treino', 'Séries', 'Reptições', 'Peso', 'Observação', 'Mídia', 'Ações']) {
       cabEx.appendChild(el('span', 'rh-col-ex', nome));
     }
     tabelaEx.appendChild(cabEx);
@@ -3307,6 +3311,14 @@ class RastreadorView extends ItemView {
         (ex.fotoArquivo ? '📷 ' : '') + (ex.videoArquivo ? '🎬 ' : '') +
         (ex.videoUrl ? '🔗' : '') || '—');
       linha.appendChild(midia);
+      const acoes = el('span', 'rh-col-ex');
+      const excluir = this.botao('×', 'icon perigo', e => {
+        e.stopPropagation();
+        this.excluirExercicio(ex);
+      });
+      excluir.title = 'Excluir exercício da biblioteca e das fichas';
+      acoes.appendChild(excluir);
+      linha.appendChild(acoes);
       tabelaEx.appendChild(linha);
     }
     biblioteca.appendChild(tabelaEx);
@@ -3376,6 +3388,16 @@ class RastreadorView extends ItemView {
       });
       await this.salvar();
     }).open();
+  }
+  excluirExercicio(ex) {
+    const d = this.dados();
+    if (!confirm('Excluir o exercício "' + (ex.nome || '—') + '" da biblioteca e das fichas de treino?')) return;
+    d.bibliotecaExercicios = (d.bibliotecaExercicios || []).filter(x => x.id !== ex.id && x.nome !== ex.nome);
+    for (const t of (d.treinos || [])) {
+      t.exercicios = (t.exercicios || []).filter(x => x.nome !== ex.nome);
+    }
+    this.salvar();
+    this.refresh();
   }
   modalNovoExercicio() {
     this.modalEditarExercicio(null);
@@ -3946,7 +3968,7 @@ class RastreadorView extends ItemView {
   modalAvaliacao(a) {
     new AvaliacaoFormModal(this.app, a, this, async rascunho => {
       const av = this.dados().avaliacoes;
-      const idx = a ? av.findIndex(x => x === a || x.data === a.data) : av.findIndex(x => x === rascunho);
+      const idx = a ? av.findIndex(x => x.id === a.id) : av.findIndex(x => x.id === rascunho.id);
       if (idx < 0 && !a) av.push(rascunho);
       await this.salvar();
     }).open();

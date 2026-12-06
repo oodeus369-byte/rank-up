@@ -1435,6 +1435,8 @@
 .sl-levelup-nivel { font-size: 22px; color: #ffd166; letter-spacing: 0.2em; text-shadow: 0 0 14px rgba(255, 209, 102, 0.6); }
 .sl-levelup-rank { font-size: 14px; color: #cfe9ff; margin-top: 8px; letter-spacing: 0.14em; }
 
+.rh-tabela-ex .rh-col-ex:last-child { width: 34px; text-align: center; }
+
 /* ---- Gamificação da aba Treinos ---- */
 .rh-mapa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .rh-mapa-dia { border: 1px solid rgba(79,195,247,0.3); border-radius: 6px; padding: 6px 2px; text-align: center; background: rgba(5,14,30,0.8); }

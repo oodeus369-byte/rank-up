@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.8.1-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.8.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.8.2** - **Duas correções:** (1) excluir uma avaliação corporal apagava **todas** as avaliações com a mesma data — agora compara só pelo `id`, então apaga apenas a que você clicou e mantém as anteriores; (2) **botão de excluir exercício** adicionado na Biblioteca (coluna Ações) e no modal de detalhe — remove da biblioteca e das fichas A/B/C.
 - **1.8.1** - **Correção da aba Treinos:** erro de runtime (`const网格` sem espaço) fazia a página parar depois do HUD — mapa, chefão, selos, fichas, diário, biblioteca e avaliação não apareciam. Corrigido e coberto por teste que executa a renderização completa.
 - **1.8.0** - **Aba Treinos gamificada:** Portão de Treino com botão de **registro rápido** (um clique registra o treino de hoje **e marca Calistenia automaticamente** — sem precisar marcar depois); HUD com sequência 🔥, XP da semana, treinos no mês e barra do portão; **mapa de calor da semana**; **Chefão Semanal de Treino** (100 de dano por treino, +50 🪙 ao derrotar); **Selos de Treino** (Iniciado, Sequência 3, Semana Perfeita, Mestre) e **rank nas fichas A/B/C**. Diário, grupos, biblioteca e avaliação mantidos.
 - **1.7.1** - **Curva dos Pilares no Histórico:** card novo com um gráfico de 3 linhas (Corpo / Mente / Espírito) dos últimos 12 meses, calculado com a mesma cadeia de sempre aplicada mês a mês. Linhas de referência em 100% (alvo), 70% (equilíbrio) e 40% (atenção), legenda com o valor atual de cada pilar.
