@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.0';
+const VERSAO = '1.8.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3142,15 +3142,15 @@ class RastreadorView extends ItemView {
 
       // Mapa de calor da semana
       const mapa = this.cartao('📅 Mapa da semana', 'Cada ✓ é um treino registrado');
-      const网格 = el('div', 'rh-mapa-semana');
+      const gradeMapa = el('div', 'rh-mapa-semana');
       for (const dia of mapaSemanaTreino(d)) {
         const c = el('div', 'rh-mapa-dia' + (dia.feito ? ' feito' : '') + (dia.hoje ? ' hoje' : ''));
         c.appendChild(el('div', 'rh-mapa-label', dia.nome));
         c.appendChild(el('div', 'rh-mapa-valor', dia.feito ? '✓' : '·'));
         c.title = dia.data + (dia.feito ? ' — treino registrado' : ' — sem treino');
-       网格.appendChild(c);
+       gradeMapa.appendChild(c);
       }
-      mapa.appendChild(网格);
+      mapa.appendChild(gradeMapa);
       this.conteudo.appendChild(mapa);
 
       // Chefão de treino
