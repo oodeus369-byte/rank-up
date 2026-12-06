@@ -1,0 +1,79 @@
+# Changelog — RANK UP
+
+Histórico completo de todas as versões do plugin, da primeira até a atual.
+
+> **Nota sobre o código:** o repositório GitHub (`oodeus369-byte/rank-up`) foi criado na versão **1.6.6**. As versões **1.6.6 → 1.8.5** têm commit e release próprios (é possível comparar o código versão por versão). As versões **1.0.0 → 1.6.5** não têm código no repositório — foram desenvolvidas no cofre local antes do repo existir —, mas estão documentadas aqui para que a evolução possa ser acompanhada.
+
+---
+
+## [1.8.5]
+**Meta semanal de treinos configurável:** o "5 treinos" do Portão deixou de ser fixo — agora você escolhe em Ajustes → Cálculo (padrão 3 = seg/qua/sex; quando evoluir, sobe para 5 ou outro número de 1 a 31). A barra e o texto `X / N treinos` acompanham na hora.
+
+## [1.8.4]
+**Avaliação Corporal por ano:** botões de filtro na galeria (anos mais recentes primeiro + "Todos"), cada um com contador de avaliações; padrão = ano mais recente. Restauradas as 25 avaliações que o bug antigo de exclusão tinha apagado (total: 31 avaliações em 2026/2025/2024).
+
+## [1.8.3]
+**Exercícios clicáveis no registro:** ao abrir um registro do Diário de Treinos, os exercícios da ficha agora são links (botões `rh-exercicio-linha`) que abrem o detalhe do exercício — com observação, fotos e vídeos — e mostram 📷/🎬 quando há mídia. Antes eram texto simples.
+
+## [1.8.2]
+**Duas correções:** (1) excluir uma avaliação corporal apagava **todas** as avaliações com a mesma data — agora compara só pelo `id`, então apaga apenas a que você clicou e mantém as anteriores; (2) **botão de excluir exercício** adicionado na Biblioteca (coluna Ações) e no modal de detalhe — remove da biblioteca e das fichas A/B/C.
+
+## [1.8.1]
+**Correção da aba Treinos:** erro de runtime (`const网格` sem espaço) fazia a página parar depois do HUD — mapa, chefão, selos, fichas, diário, biblioteca e avaliação não apareciam. Corrigido e coberto por teste que executa a renderização completa.
+
+## [1.8.0]
+**Aba Treinos gamificada:** Portão de Treino com botão de **registro rápido** (um clique registra o treino de hoje **e marca Calistenia automaticamente** — sem precisar marcar depois); HUD com sequência 🔥, XP da semana, treinos no mês e barra do portão; **mapa de calor da semana**; **Chefão Semanal de Treino** (100 de dano por treino, +50 🪙 ao derrotar); **Selos de Treino** (Iniciado, Sequência 3, Semana Perfeita, Mestre) e **rank nas fichas A/B/C**. Diário, grupos, biblioteca e avaliação mantidos.
+
+## [1.7.1]
+**Curva dos Pilares no Histórico:** card novo com um gráfico de 3 linhas (Corpo / Mente / Espírito) dos últimos 12 meses, calculado com a mesma cadeia de sempre aplicada mês a mês. Linhas de referência em 100% (alvo), 70% (equilíbrio) e 40% (atenção), legenda com o valor atual de cada pilar.
+
+## [1.7.0]
+**Plugin zerado no GitHub:** o código agora instala **sem hábitos, metas, projetos, pilares, registros ou itens de loja** — quem instala monta o próprio ecossistema do zero. Os dados do Oodeus ficam só no `data.json` local e nos backups (o repositório é o plugin, não backup). Seed antigo removido do código.
+
+## [1.6.8]
+**Meta atemporal (sem "mês congelado"):** a meta é criada uma única vez e serve para todos os meses — o progresso que vale é sempre o do mês corrente, lido dos registros do hábito. Removida a opção "mês gravado"; pilar, detalhe da meta e status agora são um termômetro do agora (cai quando você para, sobe quando volta, sem precisar criar metas novas).
+
+## [1.6.7]
+**Ícone do caçador:** o botão da barra lateral trocou `list-checks` por `swords` (espadas cruzadas), mais alinhado com a cara Solo Leveling do plugin.
+
+## [1.6.6]
+**RANK UP:** renomeado para "RANK UP" (nome exibido, ribbon, comando e aba); o `id` interno `rastreador-odeus` foi mantido para não quebrar a pasta/config do Obsidian. Publicação no GitHub.
+
+## [1.6.5]
+**Checkbox desmarcável:** corrigido o "travamento" do ✓ dos hábitos — o `salvar()` reimportava a marcação antiga do arquivo do TaskForge e remarcava o hábito. Agora só são importadas as marcações que mudaram de verdade no app desde a última escrita do plugin (linha de base `_tfUltimoConteudo`).
+
+## [1.6.4]
+**Só a Quest Diária no TaskForge:** metas, projetos e treino foram removidos do arquivo (o app mostrava títulos esquisitos); o marcador de conclusão virou uma tag `#rh-hab-ID-DATA` porque o TaskForge exibia o comentário HTML `<!-- ... -->` como texto no título. Ida e volta dos hábitos mantida.
+
+## [1.6.3]
+**Caminho correto do TaskForge confirmado pelo print:** o arquivo passou a ser gravado em `TaskNotes/Tasks/TaskForge - Tarefas.md` — exatamente a pasta "Local do Cofre" configurada no app (`/storage/emulated/0/Obsidian/Oodeus/TaskNotes/Tasks/`). Na raiz do cofre as tarefas não apareciam no celular.
+
+## [1.6.2]
+**Arquivo na raiz do cofre:** o `TaskForge - Tarefas.md` passou a ser gravado na raiz (mesma pasta que o TaskForge abre), sem cópia em subdiretório; corrigido o reset e documentado o diagnóstico de sincronização.
+
+## [1.6.1]
+**Correção do reset:** redefinir os dados não reaporta mais as marcações antigas do arquivo do TaskForge (o reset agora vale de verdade); documentação de teste do TaskForge.
+
+## [1.6.0]
+**TaskForge + capas + avisos temáticos:** ponte com o app TaskForge (`TaskNotes/Tasks/TaskForge - Tarefas.md` — a mesma pasta que o app abre) em formato Obsidian Tasks: agenda de 7 dias, treino, metas e projetos, com ⏰ horário configurável; marcar um hábito no app registra a conclusão no plugin — ida e volta. **Capas nos cards de metas e projetos** (botão 📷 na aba e no detalhe). **Notificações do plugin** com a paleta azul do Sistema (só os avisos deste plugin).
+
+## [1.5.1]
+**Tema dos modais:** todos os 16 modais do plugin (formulários, detalhes, Loja, Sistema, Ajustes etc.) agora usam a paleta azul do Sistema em vez das cores do tema do Obsidian — classe base `RhModal` no main.js + variáveis do tema reaplicadas no `styles.css`.
+
+## [1.5.0]
+**Economia e mundo vivo:** Loja do Sistema com moedas 🪙 (derivadas do XP — o XP nunca é gasto), Baú da Quest Diária, Chefão Semanal com barra de vida (dano = XP da semana; falhar = volta mais forte ×1.25), Missão Secreta diária (+25 🪙), Trilha de Ranks no Status, Relatório semanal de domingo, Aura do Rank no banner, nome/avatar do Jogador, nível por pilar (NV X) e efeitos sonoros sintetizados.
+
+## [1.4.0]
+**Missões Principais** (projetos com rank E→S e recompensa em XP + notificação e títulos 🗡️/🐉), **curva de nível** no Status do Jogador, **rank do mês** no Histórico e **Portão de Treino** na aba Treinos (pendente pulsando / aberto com sequência e últimos 7 dias).
+
+## [1.3.0]
+**Aparência Solo Leveling:** tema escuro próprio independente do tema do Obsidian, parede de fundo com matriz de pontos (e imagem de fundo personalizável em Ajustes), cards como painéis do Sistema com colchetes e cantos decorados, animações (barra de XP, botões, selo da quest), overlay de LEVEL UP em tela cheia e brilho de portal na meta conquistada.
+
+## [1.2.0]
+**O Sistema (gamificação estilo Solo Leveling):** faixa com Jogador/rank/nível/XP nos Pilares, Quest Diária na aba Hoje, Portões nas Metas, Status do Jogador com atributos e 17 títulos, notificações holográficas (LEVELUP!, RANK UP!, quest completa, títulos) e ajustes de XP.
+
+## [1.1.0]
+Aba Treinos completa (diário clicável, grupos com imagem e multisseleção, exercícios com mídia e vínculo A/B/C, avaliação em galeria); gráficos de linha para metas e projetos; histórico mensal; meta final opcional; seletor de mídia `[[`; abas **Histórico** e **Ajustes** reformuladas; formulários de avaliação/exercício com botões de anexar capa, imagens, vídeo e link.
+
+## [1.0.0]
+Versão inicial: painel de pilares, hábitos, metas, projetos, calendário integrado ao Full Calendar e backups.
