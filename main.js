@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.4';
+const VERSAO = '1.8.5';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -70,6 +70,7 @@ function dadosPadrao() {
       equilibrioMin: 70,
       atencaoMin: 40,
       metaSemanalPadrao: 7,
+      metaTreinosSemana: 3,
       pilarStatusBase: 'metas',
       diasHistorico: 14,
       autoBackup: true,
@@ -3135,7 +3136,7 @@ class RastreadorView extends ItemView {
 
       // HUD de treinos
       const hud = el('div', 'rh-grade');
-      const metaSemanal = 5;
+      const metaSemanal = Math.max(1, Math.min(31, Number(d.settings.metaTreinosSemana) || 3));
       const painéis = [
         ['Sequência atual', seq + ' 🔥', ''],
         ['XP da semana', '+' + (semana * 30), ' gold'],
@@ -3656,6 +3657,20 @@ class RastreadorView extends ItemView {
     });
     linhaSemanal.appendChild(inputSemanal);
     f.appendChild(linhaSemanal);
+    const linhaTreinos = el('div', 'rh-form-linha');
+    linhaTreinos.appendChild(el('label', 'rh-label', 'Meta semanal de treinos (Portão)'));
+    const inputTreinos = el('input', 'rh-input');
+    inputTreinos.type = 'number';
+    inputTreinos.min = '1';
+    inputTreinos.max = '31';
+    inputTreinos.value = d.settings.metaTreinosSemana ?? 3;
+    inputTreinos.title = 'Quantos treinos por semana para abrir o Portão de Treino (ex.: 3 = seg/qua/sex; depois pode subir para 5)';
+    inputTreinos.addEventListener('change', async () => {
+      d.settings.metaTreinosSemana = Math.max(1, Math.min(31, Number(inputTreinos.value) || 3));
+      await this.salvar();
+    });
+    linhaTreinos.appendChild(inputTreinos);
+    f.appendChild(linhaTreinos);
     calc.appendChild(f);
     this.conteudo.appendChild(calc);
 
@@ -4212,6 +4227,7 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.jogadorAvatar === undefined) d.settings.jogadorAvatar = '⚔️';
     if (d.settings.somAtivo === undefined) d.settings.somAtivo = true;
     if (d.settings.somVolume === undefined) d.settings.somVolume = 60;
+    if (d.settings.metaTreinosSemana === undefined) d.settings.metaTreinosSemana = 3;
     if (d.settings.taskForgeAtivo === undefined) d.settings.taskForgeAtivo = true;
     if (!d.settings.taskForgeHora) d.settings.taskForgeHora = '08:00';
     if (d.gamificacao.moedasBonus === undefined) d.gamificacao.moedasBonus = 0;

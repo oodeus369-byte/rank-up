@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.8.4-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.8.5-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.8.5** - **Meta semanal de treinos configurável:** o "5 treinos" do Portão deixou de ser fixo — agora você escolhe em Ajustes → Cálculo (padrão 3 = seg/qua/sex; quando evoluir, sobe para 5 ou outro número de 1 a 31). A barra e o texto `X / N treinos` acompanham na hora.
 - **1.8.4** - **Avaliação Corporal por ano:** botões de filtro na galeria (anos mais recentes primeiro + "Todos"), cada um com contador de avaliações; padrão = ano mais recente. Restauradas as 25 avaliações que o bug antigo de exclusão tinha apagado (total: 31 avaliações em 2026/2025/2024).
 - **1.8.3** - **Exercícios clicáveis no registro:** ao abrir um registro do Diário de Treinos, os exercícios da ficha agora são links (botões `rh-exercicio-linha`) que abrem o detalhe do exercício — com observação, fotos e vídeos — e mostram 📷/🎬 quando há mídia. Antes eram texto simples.
 - **1.8.2** - **Duas correções:** (1) excluir uma avaliação corporal apagava **todas** as avaliações com a mesma data — agora compara só pelo `id`, então apaga apenas a que você clicou e mantém as anteriores; (2) **botão de excluir exercício** adicionado na Biblioteca (coluna Ações) e no modal de detalhe — remove da biblioteca e das fichas A/B/C.
