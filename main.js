@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.3';
+const VERSAO = '1.8.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3334,10 +3334,30 @@ class RastreadorView extends ItemView {
 
     /* Avaliação corporal */
     const av = this.cartao('A V A L I A Ç Ã O   C O R P O R A L',
-      'Visualização em galeria — clique num cartão para ver os detalhes e anexar foto');
+      'Galeria por ano — mais recente primeiro · clique num cartão para ver detalhes e anexar foto');
     av.appendChild(this.botao('＋ Nova avaliação', '', () => this.modalAvaliacao()));
+    // Filtro por ano (o ano corrente-first é o padrão)
+    const todasAv = [...(d.avaliacoes || [])].sort((x, y) => String(y.data).localeCompare(String(x.data)));
+    const anos = [...new Set(todasAv.map(a => String(a.data || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+    if (!anos.includes(this.anoAvaliacoes)) this.anoAvaliacoes = anos[0] || chaveHoje().slice(0, 4);
+    const barraAnos = el('div', 'rh-calendario-acoes');
+    for (const ano of [...anos, 'Todos']) {
+      const ativo = this.anoAvaliacoes === ano;
+      const n = ano === 'Todos' ? todasAv.length : todasAv.filter(a => String(a.data || '').startsWith(ano)).length;
+      const b = this.botao(ano + ' (' + n + ')', ativo ? 'primario' : '', e => {
+        e.stopPropagation();
+        this.anoAvaliacoes = ano;
+        this.refresh();
+      });
+      b.title = ano === 'Todos' ? 'Ver todas as avaliações' : 'Ver avaliações de ' + ano;
+      barraAnos.appendChild(b);
+    }
+    av.appendChild(barraAnos);
+    const visiveis = this.anoAvaliacoes === 'Todos' ? todasAv
+      : todasAv.filter(a => String(a.data || '').startsWith(this.anoAvaliacoes));
     const galeria = el('div', 'rh-galeria');
-    for (const a of [...(d.avaliacoes || [])].sort((x, y) => String(y.data).localeCompare(String(x.data)))) {
+    if (!visiveis.length) galeria.appendChild(el('div', 'rh-card-sub', 'Nenhuma avaliação neste ano.'));
+    for (const a of visiveis) {
       const cartao = el('button', 'rh-galeria-card');
       if (a.fotoPrincipal) {
         const imagem = el('img', 'rh-galeria-img');
