@@ -1437,6 +1437,10 @@
 
 .rh-tabela-ex .rh-col-ex:last-child { width: 34px; text-align: center; }
 
+/* ---- Nome do hábito clicável (detalhe no celular) ---- */
+.rh-habito-clicavel { cursor: pointer; color: var(--text-accent); text-decoration: underline dotted rgba(79,195,247,.5); text-underline-offset: 3px; }
+.rh-habito-clicavel:hover { color: #4fc3f7; text-decoration-color: #4fc3f7; }
+
 /* ---- Gamificação da aba Treinos ---- */
 .rh-mapa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .rh-mapa-dia { border: 1px solid rgba(79,195,247,0.3); border-radius: 6px; padding: 6px 2px; text-align: center; background: rgba(5,14,30,0.8); }

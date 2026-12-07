@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.5';
+const VERSAO = '1.8.6';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1513,6 +1513,62 @@ function renderizarGraficos(contentEl, series) {
   }
 }
 
+/* ---------- Detalhes de um hábito (abre ao clicar no nome, bom no celular) ---------- */
+
+class HabitoModal extends RhModal {
+  constructor(app, habito, view) {
+    super(app);
+    this.habito = habito;
+    this.view = view;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    const d = this.view.plugin.dados;
+    const h = this.habito;
+    const seq = sequencia(d, h);
+    const tarefa = (d.tarefas || []).find(t => t.habitoId === h.id);
+    const pilar = PILARES.find(p => p.id === h.pilar);
+    contentEl.createEl('h2', { text: (h.ativo === false ? '○ ' : '') + h.nome });
+    const campos = [
+      ['Pilar', (ICONE_PILAR[h.pilar] || '') + ' ' + (pilar ? pilar.nome : h.pilar)],
+      ['Tipo', h.tipo === 'contador' ? 'Contador' : 'Checkbox'],
+      ['Frequência', rotuloFrequencia(h)],
+      ['Meta diária', String(Number(h.metaDiaria) || 1)],
+      ['Qtd. Feito (acumulado)', String(tarefa?.quantidade || 0)],
+      ['Sequência atual', seq.atual + ' 🔥'],
+      ['Recorde', String(seq.recorde)],
+      ['Status', h.ativo === false ? 'Inativo' : 'Ativo']
+    ];
+    for (const [rotulo, valor] of campos) new Setting(contentEl).setName(rotulo).setDesc(valor);
+    const n = Math.max(7, Math.min(14, Number(d.settings.diasHistorico) || 14));
+    contentEl.createEl('h3', { text: 'Últimos ' + n + ' dias' });
+    const faixa = contentEl.createDiv({ cls: 'rh-meta-faixa' });
+    for (let i = n - 1; i >= 0; i--) {
+      const data = deslocar(chaveHoje(), -i);
+      const v = valorDia(d, data, h.id);
+      const cel = faixa.createDiv({ cls: 'rh-meta-dia' + (v ? ' ativo' : '') });
+      cel.title = data + ': ' + (v ? (h.tipo === 'contador' ? v + 'x' : 'feito') : 'sem registro');
+    }
+    new Setting(contentEl)
+      .addButton(b => b.setButtonText('✎ Editar').setCta().onClick(() => {
+        this.close();
+        this.view.modalHabito(h);
+      }))
+      .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
+        if (!confirm('Excluir o hábito "' + h.nome + '"?')) return;
+        const dd = this.view.plugin.dados;
+        dd.habitos = dd.habitos.filter(x => x.id !== h.id);
+        dd.tarefas = dd.tarefas.filter(t => t.habitoId !== h.id);
+        this.view.plugin.salvar();
+        this.close();
+        this.view.refresh();
+      }))
+      .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 /* ---------- Detalhes de uma meta ---------- */
 
 class MetaModal extends RhModal {
@@ -2759,6 +2815,9 @@ class RastreadorView extends ItemView {
       const seq = sequencia(d, h);
       const linha = el('div', 'rh-linha-tabela');
       const nome = el('span', 'rh-col-nome', (h.ativo === false ? '○ ' : '') + h.nome);
+      nome.classList.add('rh-habito-clicavel');
+      nome.title = 'Toque para ver detalhes, editar ou excluir';
+      nome.addEventListener('click', () => new HabitoModal(this.app, h, this).open());
       linha.appendChild(nome);
       linha.appendChild(el('span', 'rh-col-pilar', ICONE_PILAR[h.pilar] + ' ' + (PILARES.find(p => p.id === h.pilar)?.nome || h.pilar)));
       linha.appendChild(el('span', 'rh-col-freq', rotuloFrequencia(h)));
