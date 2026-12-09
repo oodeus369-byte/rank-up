@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.0';
+const VERSAO = '1.9.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2423,7 +2423,11 @@ class RastreadorView extends ItemView {
   getIcon() { return 'list-checks'; }
   async onOpen() {
     this.contentEl.classList.add('rh-view');
-    this.contentEl.classList.toggle('rh-tema-abismo', this.dados().settings.tema === 'abismo');
+    for (const t of ['abismo', 'necromante', 'eter-azul', 'crepusculo']) {
+      this.contentEl.classList.remove('rh-tema-' + t);
+    }
+    const tema = this.dados().settings.tema;
+    if (tema && tema !== 'padrao') this.contentEl.classList.add('rh-tema-' + tema);
     this.raiz = this.contentEl.createDiv({ cls: 'rh-root' });
     this.cabecalho = this.raiz.createDiv({ cls: 'rh-cabecalho' });
     this.banner = this.raiz.createDiv({ cls: 'rh-banner' });
@@ -3920,7 +3924,13 @@ class RastreadorView extends ItemView {
     const linhaTema = el('div', 'rh-form-linha');
     linhaTema.appendChild(el('label', 'rh-label', 'Tema'));
     const selTema = el('select', 'rh-input');
-    for (const [valor, rotulo] of [['padrao', '◈ Padrão (azul)'], ['abismo', '⚫ Abismo (Solo Leveling dark)']]) {
+    for (const [valor, rotulo] of [
+      ['padrao', '◈ Padrão (azul clássico)'],
+      ['abismo', '⚫ Abismo (roxo + preto)'],
+      ['necromante', '🟣 Necromante (roxo profundo)'],
+      ['eter-azul', '💙 Éter Azul (azul brilhante)'],
+      ['crepusculo', '🌙 Crepúsculo (roxo → azul)']
+    ]) {
       const op = el('option', '', rotulo); op.value = valor; selTema.appendChild(op);
     }
     selTema.value = d.settings.tema || 'padrao';
@@ -3929,7 +3939,9 @@ class RastreadorView extends ItemView {
       await this.salvar();
       const views = this.app.workspace.getLeavesOfType(VIEW_TYPE);
       for (const leaf of views) {
-        if (leaf.view && leaf.view.contentEl) leaf.view.contentEl.classList.toggle('rh-tema-abismo', d.settings.tema === 'abismo');
+        if (!leaf.view || !leaf.view.contentEl) continue;
+        for (const t of ['abismo', 'necromante', 'eter-azul', 'crepusculo']) leaf.view.contentEl.classList.remove('rh-tema-' + t);
+        if (d.settings.tema !== 'padrao') leaf.view.contentEl.classList.add('rh-tema-' + d.settings.tema);
       }
     });
     linhaTema.appendChild(selTema);

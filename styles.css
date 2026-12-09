@@ -1482,6 +1482,102 @@
 .rh-tema-abismo .rh-banner-pilar { background: linear-gradient(180deg, rgba(9, 7, 24, 0.96), rgba(3, 3, 12, 0.98)); }
 .rh-tema-abismo .rh-botao.primario { background: linear-gradient(180deg, #6d4fd6, #4a2fa0); box-shadow: 0 0 14px rgba(109, 79, 214, 0.5); }
 
+/* ---- Tema NECROMANTE (roxo profundo com brilho violeta) ---- */
+.rh-view.rh-tema-necromante {
+  --background-primary: rgba(8, 3, 16, 0.98);
+  --background-secondary: rgba(5, 2, 12, 0.99);
+  --background-modifier-border: rgba(168, 85, 247, 0.35);
+  --background-modifier-hover: rgba(168, 85, 247, 0.16);
+  --text-normal: #e6d5ff;
+  --text-muted: #9b82c4;
+  --text-accent: #c084fc;
+  --text-faint: #5b3f80;
+  --interactive-accent: #9333ea;
+  --interactive-accent-hover: #c084fc;
+  --input-bg: rgba(5, 2, 12, 0.94);
+  --input-border: rgba(168, 85, 247, 0.45);
+  --rh-fundo: rgba(11, 4, 24, 0.96);
+  --rh-borda: rgba(168, 85, 247, 0.4);
+  --rh-accent: #c084fc;
+  background-color: #06020f;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(147, 51, 234, 0.28), transparent 60%),
+    radial-gradient(ellipse 70% 40% at 50% 115%, rgba(192, 132, 252, 0.16), transparent 60%),
+    radial-gradient(rgba(192, 132, 252, 0.14) 1px, transparent 1.6px);
+  background-size: auto, auto, 24px 24px;
+}
+.rh-tema-necromante .rh-card { background: linear-gradient(180deg, rgba(14, 5, 30, 0.96), rgba(6, 2, 16, 0.98)); border-color: rgba(168, 85, 247, 0.42); }
+.rh-tema-necromante .rh-card::before, .rh-tema-necromante .rh-card::after { border-color: #c084fc; }
+.rh-tema-necromante .rh-card-titulo, .rh-tema-necromante .sl-gate-diario-titulo { color: #c084fc; text-shadow: 0 0 12px rgba(192, 132, 252, 0.7); }
+.rh-tema-necromante .sl-strip { background: linear-gradient(90deg, rgba(30, 8, 55, 0.98), rgba(12, 3, 28, 0.98)); border-color: rgba(192, 132, 252, 0.5); }
+.rh-tema-necromante .sl-barra-fill { background: linear-gradient(90deg, #7e22ce, #c084fc); box-shadow: 0 0 18px rgba(192, 132, 252, 0.8); }
+.rh-tema-necromante .rh-banner-pilar { background: linear-gradient(180deg, rgba(14, 5, 30, 0.96), rgba(5, 2, 14, 0.98)); }
+.rh-tema-necromante .rh-botao.primario { background: linear-gradient(180deg, #9333ea, #6b21a8); box-shadow: 0 0 14px rgba(147, 51, 234, 0.5); }
+
+/* ---- Tema ÉTER AZUL (azul elétrico brilhante) ---- */
+.rh-view.rh-tema-eter-azul {
+  --background-primary: rgba(2, 10, 22, 0.98);
+  --background-secondary: rgba(1, 6, 16, 0.99);
+  --background-modifier-border: rgba(56, 189, 248, 0.4);
+  --background-modifier-hover: rgba(56, 189, 248, 0.16);
+  --text-normal: #d5efff;
+  --text-muted: #7ba9c9;
+  --text-accent: #38bdf8;
+  --text-faint: #3b6180;
+  --interactive-accent: #0284c7;
+  --interactive-accent-hover: #38bdf8;
+  --input-bg: rgba(1, 6, 16, 0.94);
+  --input-border: rgba(56, 189, 248, 0.45);
+  --rh-fundo: rgba(4, 14, 30, 0.96);
+  --rh-borda: rgba(56, 189, 248, 0.4);
+  --rh-accent: #38bdf8;
+  background-color: #010814;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(2, 132, 199, 0.3), transparent 60%),
+    radial-gradient(ellipse 70% 40% at 50% 115%, rgba(56, 189, 248, 0.18), transparent 60%),
+    radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1.6px);
+  background-size: auto, auto, 24px 24px;
+}
+.rh-tema-eter-azul .rh-card { background: linear-gradient(180deg, rgba(5, 20, 40, 0.96), rgba(1, 7, 18, 0.98)); border-color: rgba(56, 189, 248, 0.42); }
+.rh-tema-eter-azul .rh-card::before, .rh-tema-eter-azul .rh-card::after { border-color: #38bdf8; }
+.rh-tema-eter-azul .rh-card-titulo, .rh-tema-eter-azul .sl-gate-diario-titulo { color: #38bdf8; text-shadow: 0 0 14px rgba(56, 189, 248, 0.8); }
+.rh-tema-eter-azul .sl-strip { background: linear-gradient(90deg, rgba(4, 30, 60, 0.98), rgba(1, 10, 26, 0.98)); border-color: rgba(56, 189, 248, 0.5); }
+.rh-tema-eter-azul .sl-barra-fill { background: linear-gradient(90deg, #0369a1, #38bdf8); box-shadow: 0 0 18px rgba(56, 189, 248, 0.85); }
+.rh-tema-eter-azul .rh-banner-pilar { background: linear-gradient(180deg, rgba(5, 20, 40, 0.96), rgba(1, 7, 18, 0.98)); }
+.rh-tema-eter-azul .rh-botao.primario { background: linear-gradient(180deg, #0284c7, #075985); box-shadow: 0 0 14px rgba(2, 132, 199, 0.55); }
+
+/* ---- Tema CREPÚSCULO (roxo que vira azul) ---- */
+.rh-view.rh-tema-crepusculo {
+  --background-primary: rgba(6, 5, 20, 0.98);
+  --background-secondary: rgba(3, 3, 14, 0.99);
+  --background-modifier-border: rgba(129, 140, 248, 0.38);
+  --background-modifier-hover: rgba(129, 140, 248, 0.16);
+  --text-normal: #dfe3ff;
+  --text-muted: #8b93c9;
+  --text-accent: #818cf8;
+  --text-faint: #454b7a;
+  --interactive-accent: #6366f1;
+  --interactive-accent-hover: #818cf8;
+  --input-bg: rgba(3, 3, 14, 0.94);
+  --input-border: rgba(129, 140, 248, 0.45);
+  --rh-fundo: rgba(9, 8, 26, 0.96);
+  --rh-borda: rgba(129, 140, 248, 0.4);
+  --rh-accent: #818cf8;
+  background-color: #04040f;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(147, 51, 234, 0.26), transparent 58%),
+    radial-gradient(ellipse 80% 55% at 85% 115%, rgba(2, 132, 199, 0.26), transparent 58%),
+    radial-gradient(rgba(129, 140, 248, 0.14) 1px, transparent 1.6px);
+  background-size: auto, auto, 25px 25px;
+}
+.rh-tema-crepusculo .rh-card { background: linear-gradient(135deg, rgba(14, 8, 32, 0.96), rgba(4, 12, 32, 0.98)); border-color: rgba(129, 140, 248, 0.42); }
+.rh-tema-crepusculo .rh-card::before, .rh-tema-crepusculo .rh-card::after { border-color: #818cf8; }
+.rh-tema-crepusculo .rh-card-titulo, .rh-tema-crepusculo .sl-gate-diario-titulo { color: #818cf8; text-shadow: 0 0 12px rgba(129, 140, 248, 0.75); }
+.rh-tema-crepusculo .sl-strip { background: linear-gradient(90deg, rgba(28, 12, 55, 0.98), rgba(6, 18, 48, 0.98)); border-color: rgba(129, 140, 248, 0.5); }
+.rh-tema-crepusculo .sl-barra-fill { background: linear-gradient(90deg, #7c3aed, #2563eb); box-shadow: 0 0 18px rgba(129, 140, 248, 0.8); }
+.rh-tema-crepusculo .rh-banner-pilar { background: linear-gradient(135deg, rgba(14, 8, 32, 0.96), rgba(4, 12, 32, 0.98)); }
+.rh-tema-crepusculo .rh-botao.primario { background: linear-gradient(180deg, #6366f1, #4338ca); box-shadow: 0 0 14px rgba(99, 102, 241, 0.5); }
+
 /* ---- Gamificação da aba Treinos ---- */
 .rh-mapa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .rh-mapa-dia { border: 1px solid rgba(79,195,247,0.3); border-radius: 6px; padding: 6px 2px; text-align: center; background: rgba(5,14,30,0.8); }
