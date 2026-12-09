@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.6';
+const VERSAO = '1.9.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2712,13 +2712,19 @@ class RastreadorView extends ItemView {
       semApi ? 'Conecte ao Full Calendar para trazer as tarefas da Agenda'
         : 'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
     cardTarefas.appendChild(this.botao(semApi ? '🔗 Conectar e atualizar' : '↻ Atualizar do calendário', 'primario', async () => {
-      if (!this.plugin.apiFCR) {
-        const ok = await this.plugin.conectarFCR();
-        if (!ok) { notificar('Não foi possível conectar ao Full Calendar.'); return; }
+      notificar('⏳ Lendo tarefas do calendário…'); // confirmação imediata do clique
+      try {
+        if (!this.plugin.apiFCR) {
+          const ok = await this.plugin.conectarFCR();
+          if (!ok) { notificar('Não foi possível conectar ao Full Calendar.'); return; }
+        }
+        const novas = await this.plugin.sincronizarTarefasCalendario();
+        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas (' + ((this.plugin.dados().tarefasCalendario || []).length) + ')');
+        this.refresh();
+      } catch (e) {
+        notificar('Erro ao atualizar calendário: ' + e.message);
+        console.error('RANK UP: erro no botão do calendário', e);
       }
-      const novas = await this.plugin.sincronizarTarefasCalendario();
-      notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas');
-      this.refresh();
     }));
     if (!tarefasHoje.length) {
       cardTarefas.appendChild(el('div', 'rh-card-sub', semApi
