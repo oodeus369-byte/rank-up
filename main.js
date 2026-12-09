@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.4';
+const VERSAO = '1.9.5';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4736,18 +4736,32 @@ class RastreadorPlugin extends Plugin {
      Guarda só o necessário (id/título/data/conclusão) no data.json. */
   async sincronizarTarefasCalendario() {
     const d = this.dados();
-    if (!this.apiFCR || !this.apiFCR.getEvents) return 0;
+    if (!this.apiFCR || !this.apiFCR.getEvents) {
+      // diagnóstico: plugin carregou sem API do calendário
+      return 0;
+    }
     try {
       const hoje = chaveHoje();
       const inicio = deslocar(hoje, -14);
       const fim = deslocar(hoje, 30);
-      const filtro = { dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() } };
+      const filtro = {
+        dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() },
+        isTask: true
+      };
       let bruto = this.apiFCR.getEvents(filtro, []);
-      // API antiga: getEvents(filtro) — tenta sem o 2º argumento se o 1º falhar
       if (!bruto) bruto = this.apiFCR.getEvents(filtro);
       const eventos = Array.isArray(bruto) ? bruto
         : (bruto && Array.isArray(bruto.eventos)) ? bruto.eventos
         : (bruto && Array.isArray(bruto.events)) ? bruto.events : [];
+      // Diagnóstico: grava o que a API devolveu para investigar se nada aparecer
+      try {
+        const amostra = Array.isArray(bruto) ? bruto.slice(0, 10) : bruto;
+        await this.app.vault.adapter.write('_rankup-debug-calendario.json',
+          JSON.stringify({ quando: new Date().toISOString(), api: !!this.apiFCR,
+            tipo: Array.isArray(bruto) ? 'array' : typeof bruto,
+            total: Array.isArray(bruto) ? bruto.length : null,
+            amostra }, null, 2));
+      } catch (e) { /* não impede a sincronização */ }
       const normalizar = ev => {
         const e = (ev && ev.event) ? ev.event : ev; // eventos vêm aninhados em .event
         if (!e) return null;
