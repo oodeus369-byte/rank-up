@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.2';
+const VERSAO = '1.9.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4732,22 +4732,26 @@ class RastreadorPlugin extends Plugin {
     if (!this.apiFCR || !this.apiFCR.getEvents) return 0;
     try {
       const hoje = chaveHoje();
-      const inicio = deslocar(hoje, -7);
+      const inicio = deslocar(hoje, -14);
       const fim = deslocar(hoje, 30);
-      const eventos = this.apiFCR.getEvents({
-        dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() },
-        isTask: true
-      }) || [];
-      const lista = (Array.isArray(eventos) ? eventos : (eventos.eventos || eventos.events || []))
-        .map(ev => {
-          const titulo = String(ev.title || ev.summary || 'Tarefa').trim();
-          const data = ev.data || ev.date || ev.startDate || (ev.start ? String(ev.start).slice(0, 10) : '');
-          let concluida = !!(ev.completed || ev.isCompleted || ev.done);
-          if (ev.completionDate || ev.completedAt) concluida = true;
-          return { id: String(ev.uid || ev.id || (titulo + '-' + data)), nome: titulo, data, concluida };
-        })
-        .filter(x => x.nome && /^\d{4}-\d{2}-\d{2}$/.test(String(x.data).slice(0, 10)));
-      // compara com o que já temos para saber se houve conclusão nova
+      const filtro = { dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() } };
+      let bruto = this.apiFCR.getEvents(filtro, []);
+      // API antiga: getEvents(filtro) — tenta sem o 2º argumento se o 1º falhar
+      if (!bruto) bruto = this.apiFCR.getEvents(filtro);
+      const eventos = Array.isArray(bruto) ? bruto
+        : (bruto && Array.isArray(bruto.eventos)) ? bruto.eventos
+        : (bruto && Array.isArray(bruto.events)) ? bruto.events : [];
+      const normalizar = ev => {
+        const e = (ev && ev.event) ? ev.event : ev; // eventos vêm aninhados em .event
+        if (!e) return null;
+        const titulo = String(e.title || e.summary || '').trim();
+        const data = String(e.date || e.startDate || (e.start ? (typeof e.start === 'string' ? e.start.slice(0, 10) : '') : '')).slice(0, 10);
+        if (!titulo || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null;
+        let concluida = e.completed === true || e.isCompleted === true || !!e.completionDate || !!e.completedAt;
+        if (typeof e.completed === 'string' && e.completed) concluida = true;
+        return { id: String(e.uid || e.id || (titulo + '-' + data)), nome: titulo, data, concluida };
+      };
+      const lista = eventos.map(normalizar).filter(Boolean);
       const anteriores = d.tarefasCalendario || [];
       const porId = new Map(anteriores.map(t => [t.id, t]));
       let novasConclusoes = 0;
@@ -4758,9 +4762,7 @@ class RastreadorPlugin extends Plugin {
       d.tarefasCalendario = lista;
       if (novasConclusoes) {
         const xp = Math.max(0, Number(d.settings.xpTarefaCalendario) || 0) * novasConclusoes;
-        if (xp) {
-          d.gamificacao.moedasBonus = (Number(d.gamificacao?.moedasBonus) || 0) + Math.floor(xp / 10);
-        }
+        d.gamificacao.moedasBonus = (Number(d.gamificacao?.moedasBonus) || 0) + Math.floor(xp / 10);
       }
       await this.saveData(d);
       return novasConclusoes;
