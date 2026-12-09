@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.5';
+const VERSAO = '1.9.6';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2705,41 +2705,34 @@ class RastreadorView extends ItemView {
     topo.appendChild(acoes);
     this.conteudo.appendChild(topo);
 
-    // Tarefas recorrentes do calendário (Full Calendar) como quests
+    // Tarefas recorrentes do calendário (Full Calendar) como quests — sempre visível
     const tarefasHoje = (d.tarefasCalendario || []).filter(t => String(t.data).slice(0, 10) === data);
-    const semToken = !d.settings.fcToken;
-    if (tarefasHoje.length || (d.tarefasCalendario || []).length || semToken) {
-      const cardTarefas = this.cartao('📋 Quest de Tarefas (Calendário)',
-        semToken ? 'Conecte ao Full Calendar para ver as tarefas aqui'
-          : 'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
-      if (semToken) {
-        cardTarefas.appendChild(this.botao('🔗 Conectar ao calendário', 'primario', async () => {
-          const ok = await this.plugin.conectarFCR();
-          if (!ok) return;
-          await this.plugin.sincronizarTarefasCalendario();
-          notificar('Calendário conectado — tarefas sincronizadas');
-          this.refresh();
-        }));
-        cardTarefas.appendChild(el('div', 'rh-card-sub', 'Autorize o RANK UP a ler os eventos do Full Calendar (uma vez só).'));
-      } else {
-      cardTarefas.appendChild(this.botao('↻ Atualizar do calendário', '', async () => {
-        const novas = await this.plugin.sincronizarTarefasCalendario();
-        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas');
-        this.refresh();
-      }));
-      if (!tarefasHoje.length) {
-        cardTarefas.appendChild(el('div', 'rh-card-sub', 'Nenhuma tarefa de calendário para ' + formatar(data, { day: '2-digit', month: 'long' }) + '.'));
+    const semApi = !this.plugin.apiFCR;
+    const cardTarefas = this.cartao('📋 Quest de Tarefas (Calendário)',
+      semApi ? 'Conecte ao Full Calendar para trazer as tarefas da Agenda'
+        : 'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
+    cardTarefas.appendChild(this.botao(semApi ? '🔗 Conectar e atualizar' : '↻ Atualizar do calendário', 'primario', async () => {
+      if (!this.plugin.apiFCR) {
+        const ok = await this.plugin.conectarFCR();
+        if (!ok) { notificar('Não foi possível conectar ao Full Calendar.'); return; }
       }
-      for (const t of tarefasHoje) {
-        const linha = el('div', 'rh-linha-habito');
-        const mark = el('span', 'rh-check' + (t.concluida ? ' feito' : ''), t.concluida ? '✓' : '');
-        linha.appendChild(mark);
-        linha.appendChild(el('span', 'rh-nome-habito', t.nome + (t.concluida ? ' · +' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP' : '')));
-        cardTarefas.appendChild(linha);
-      }
-      }
-      this.conteudo.appendChild(cardTarefas);
+      const novas = await this.plugin.sincronizarTarefasCalendario();
+      notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas');
+      this.refresh();
+    }));
+    if (!tarefasHoje.length) {
+      cardTarefas.appendChild(el('div', 'rh-card-sub', semApi
+        ? 'Clique em "Conectar e atualizar" — o Full Calendar precisa autorizar a leitura.'
+        : 'Nenhuma tarefa de calendário para ' + formatar(data, { day: '2-digit', month: 'long' }) + '.'));
     }
+    for (const t of tarefasHoje) {
+      const linha = el('div', 'rh-linha-habito');
+      const mark = el('span', 'rh-check' + (t.concluida ? ' feito' : ''), t.concluida ? '✓' : '');
+      linha.appendChild(mark);
+      linha.appendChild(el('span', 'rh-nome-habito', t.nome + (t.concluida ? ' · +' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP' : '')));
+      cardTarefas.appendChild(linha);
+    }
+    this.conteudo.appendChild(cardTarefas);
 
     if (sistema) {
       /* Chefão semanal */
@@ -4737,7 +4730,12 @@ class RastreadorPlugin extends Plugin {
   async sincronizarTarefasCalendario() {
     const d = this.dados();
     if (!this.apiFCR || !this.apiFCR.getEvents) {
-      // diagnóstico: plugin carregou sem API do calendário
+      try {
+        await this.app.vault.adapter.write('_rankup-debug-calendario.json',
+          JSON.stringify({ quando: new Date().toISOString(), api: false,
+            motivo: 'apiFCR nulo — withToken falhou no load ou plugin do calendário não respondeu',
+            fcToken: !!d.settings.fcToken }, null, 2));
+      } catch (e) { /* não impede */ }
       return 0;
     }
     try {
