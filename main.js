@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.8';
+const VERSAO = '1.9.9';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2719,7 +2719,7 @@ class RastreadorView extends ItemView {
           if (!ok) { notificar('Não foi possível conectar ao Full Calendar.'); return; }
         }
         const novas = await this.plugin.sincronizarTarefasCalendario();
-        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas (' + ((this.plugin.dados().tarefasCalendario || []).length) + ')');
+        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas (' + ((this.plugin.dados.tarefasCalendario || []).length) + ')');
         this.refresh();
       } catch (e) {
         notificar('Erro ao atualizar calendário: ' + e.message);
