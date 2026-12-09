@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.7';
+const VERSAO = '1.8.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2616,8 +2616,8 @@ class RastreadorView extends ItemView {
       const pctStatus = pctStatusPilar(d, p, calc);
       const status = statusPilar(pctStatus, d.settings);
       const cartao = el('button', 'rh-banner-pilar' + (this.pilarAberto === p.id ? ' selecionado' : ''));
-      cartao.style.setProperty('--pilar', COR_PILAR[p.id] || 'var(--interactive-accent)');
-      cartao.appendChild(el('div', 'rh-banner-pilar-topo', ICONE_PILAR[p.id] + ' ' + p.nome));
+      cartao.style.setProperty('--pilar', p.cor || COR_PILAR[p.id] || 'var(--interactive-accent)');
+      cartao.appendChild(el('div', 'rh-banner-pilar-topo', (p.icone || ICONE_PILAR[p.id] || '⭐') + ' ' + p.nome));
       const nvPilar = nivelPilar(d, p);
       const chipNv = el('span', 'sl-nv-pilar', 'NV ' + nvPilar.nivel);
       chipNv.title = 'Nível da área de treinamento: ' + nvPilar.nivel +
@@ -2870,7 +2870,7 @@ class RastreadorView extends ItemView {
       nome.title = 'Toque para ver detalhes, editar ou excluir';
       nome.addEventListener('click', () => new HabitoModal(this.app, h, this).open());
       linha.appendChild(nome);
-      linha.appendChild(el('span', 'rh-col-pilar', ICONE_PILAR[h.pilar] + ' ' + (PILARES.find(p => p.id === h.pilar)?.nome || h.pilar)));
+      linha.appendChild(el('span', 'rh-col-pilar', (ICONE_PILAR[h.pilar] || (PILARES.find(p => p.id === h.pilar)?.icone) || '⭐') + ' ' + (PILARES.find(p => p.id === h.pilar)?.nome || h.pilar)));
       linha.appendChild(el('span', 'rh-col-freq', rotuloFrequencia(h)));
       const quantidade = el('span', 'rh-col-num', String(tarefa?.quantidade || 0));
       quantidade.title = 'Quantidade acumulada da tarefa de hábito: valor trazido do Notion + marcações feitas aqui.';
@@ -3166,8 +3166,8 @@ class RastreadorView extends ItemView {
       this.refresh();
     }));
 
-    const cabecalho = this.cartao(ICONE_PILAR[pilar.id] + ' ' + pilar.nome, pilar.descricao || '');
-    cabecalho.style.setProperty('--pilar', COR_PILAR[pilar.id] || 'var(--interactive-accent)');
+    const cabecalho = this.cartao((pilar.icone || ICONE_PILAR[pilar.id] || '⭐') + ' ' + pilar.nome, pilar.descricao || '');
+    cabecalho.style.setProperty('--pilar', pilar.cor || COR_PILAR[pilar.id] || 'var(--interactive-accent)');
     cabecalho.appendChild(el('span', 'rh-status ' + status.classe, status.texto));
     const nvP = nivelPilar(d, pilar);
     cabecalho.appendChild(el('span', 'sl-nv-pilar grande', 'NV ' + nvP.nivel))
@@ -4932,7 +4932,7 @@ class RastreadorPlugin extends Plugin {
     ];
     for (const p of d.pilares) {
       const habs = d.habitos.filter(h => h.pilar === p.id);
-      linhas.push('### ' + ICONE_PILAR[p.id] + ' ' + p.nome);
+      linhas.push('### ' + (p.icone || ICONE_PILAR[p.id] || '⭐') + ' ' + p.nome);
       for (const h of habs) linhas.push('- ' + (valorDia(d, data, h.id) ? '[x]' : '[ ]') + ' ' + h.nome + (h.tipo === 'contador' ? ' (' + (valorDia(d, data, h.id) || 0) + ')' : ''));
       linhas.push('');
     }
