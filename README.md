@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.7-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.8-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.9.8** - **Correção do botão do calendário:** `sincronizarTarefasCalendario`, `registrarTreinoHoje` e `exportarNota` chamavam `this.dados()` (método da view) dentro de métodos do plugin — causando "this.dados is not a function" e impedindo a leitura das tarefas. Corrigido para `this.dados` (propriedade do plugin).
 - **1.9.7** - **Botão do calendário com resposta visível:** o clique em "Conectar/Atualizar" agora avisa imediatamente ("⏳ Lendo tarefas do calendário…"), mostra quantas tarefas foram lidas e exibe qualquer erro — antes parecia que o clique não fazia nada.
 - **1.9.6** - **Card da Quest de Tarefas sempre visível:** agora o card aparece na aba Hoje mesmo sem tarefas lidas, com botão **🔗 Conectar e atualizar** / **↻ Atualizar do calendário** — antes ele ficava escondido quando o token existia mas a leitura falhava. Diagnóstico ampliado para registrar quando a API do calendário não responde.
 - **1.9.5** - Diagnóstico da ponte com o calendário: o plugin agora grava `_rankup-debug-calendario.json` na raiz do cofre com o que a API do Full Calendar devolveu, para investigar por que as tarefas criadas no TaskNotes ainda não aparecem na Quest de Tarefas.

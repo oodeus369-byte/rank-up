@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.7';
+const VERSAO = '1.9.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4611,7 +4611,7 @@ class RastreadorPlugin extends Plugin {
   }
   /* Registro rápido: um clique registra o treino de hoje E marca Calistenia */
   async registrarTreinoHoje() {
-    const d = this.dados();
+    const d = this.dados;
     const hoje = chaveHoje();
     if ((d.registroTreinos || []).some(r => r.data === hoje)) {
       notificar('Treino de hoje já registrado ✅');
@@ -4734,7 +4734,7 @@ class RastreadorPlugin extends Plugin {
   /* Puxa as tarefas do Full Calendar Remastered para a gamificação.
      Guarda só o necessário (id/título/data/conclusão) no data.json. */
   async sincronizarTarefasCalendario() {
-    const d = this.dados();
+    const d = this.dados;
     if (!this.apiFCR || !this.apiFCR.getEvents) {
       try {
         await this.app.vault.adapter.write('_rankup-debug-calendario.json',
@@ -5088,7 +5088,7 @@ class RastreadorPlugin extends Plugin {
     input.click();
   }
   async exportarNota(data) {
-    const d = this.dados();
+    const d = this.dados;
     const pasta = 'Rastreador de Hábitos';
     try { await this.app.vault.createFolder(pasta); } catch (e) { /* já existe */ }
     let caminho = pasta + '/' + data + ' — Rastreador.md';
