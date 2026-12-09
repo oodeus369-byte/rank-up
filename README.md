@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.1-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.9.2** - **Conexão visível com o calendário:** a aba Hoje agora mostra o card **📋 Quest de Tarefas** mesmo sem autorização, com botão **🔗 Conectar ao calendário** (pede permissão ao Full Calendar uma vez e já sincroniza). Também há comando na paleta "Conectar ao Full Calendar" — antes o usuário não achava onde autorizar.
 - **1.9.1** - **Mais três temas escuros:** agora são 5 opções em Ajustes → Aparência — ◈ Padrão, ⚫ Abismo (roxo+preto), 🟣 **Necromante** (roxo profundo com brilho violeta), 💙 **Éter Azul** (azul elétrico brilhante) e 🌙 **Crepúsculo** (degrade roxo → azul). Todos mantêm a pegada Solo Leveling com fundo escuro, matriz de pontos e barras brilhantes.
 - **1.9.0** - **Tema Abismo + Quest de Tarefas do calendário:** (1) novo tema **⚫ Abismo** — preto profundo com.brilhos roxos/ciano, selecionável em Ajustes → Aparência, sem apagar o tema padrão; (2) tarefas **recorrentes do Full Calendar** (limpar casa, lavar banheiro, louça, quintal...) agora são puxadas via API do app e aparecem na aba Hoje como **"📋 Quest de Tarefas"** — cada conclusão no calendário vale **XP fixo configurável** (padrão 15), somando ao nível, Chefão e moedas. Botão "Atualizar do calendário", comando na paleta e sync automático no load.
 - **1.8.8** - **Pilares novos no acompanhamento:** corrigido o ícone/cor de pilares criados pelo usuário (antes aparecia `undefined` no banner, detalhe, tabela e relatório) — agora usam o emoji e a cor escolhidos no formulário. Confirmado que qualquer pilar novo entra normalmente no cálculo de equilíbrio/desequilíbrio, nível e Curva dos Pilares, sem limite de quantidade.

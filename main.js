@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.1';
+const VERSAO = '1.9.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2707,9 +2707,21 @@ class RastreadorView extends ItemView {
 
     // Tarefas recorrentes do calendário (Full Calendar) como quests
     const tarefasHoje = (d.tarefasCalendario || []).filter(t => String(t.data).slice(0, 10) === data);
-    if (tarefasHoje.length || (d.tarefasCalendario || []).length) {
+    const semToken = !d.settings.fcToken;
+    if (tarefasHoje.length || (d.tarefasCalendario || []).length || semToken) {
       const cardTarefas = this.cartao('📋 Quest de Tarefas (Calendário)',
-        'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
+        semToken ? 'Conecte ao Full Calendar para ver as tarefas aqui'
+          : 'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
+      if (semToken) {
+        cardTarefas.appendChild(this.botao('🔗 Conectar ao calendário', 'primario', async () => {
+          const ok = await this.plugin.conectarFCR();
+          if (!ok) return;
+          await this.plugin.sincronizarTarefasCalendario();
+          notificar('Calendário conectado — tarefas sincronizadas');
+          this.refresh();
+        }));
+        cardTarefas.appendChild(el('div', 'rh-card-sub', 'Autorize o RANK UP a ler os eventos do Full Calendar (uma vez só).'));
+      } else {
       cardTarefas.appendChild(this.botao('↻ Atualizar do calendário', '', async () => {
         const novas = await this.plugin.sincronizarTarefasCalendario();
         notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas');
@@ -2724,6 +2736,7 @@ class RastreadorView extends ItemView {
         linha.appendChild(mark);
         linha.appendChild(el('span', 'rh-nome-habito', t.nome + (t.concluida ? ' · +' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP' : '')));
         cardTarefas.appendChild(linha);
+      }
       }
       this.conteudo.appendChild(cardTarefas);
     }
@@ -4393,6 +4406,16 @@ class RastreadorPlugin extends Plugin {
       callback: async () => {
         const ok = await this.sincronizarTaskForge();
         notificar(ok ? 'Conclusões do TaskForge importadas para o Rastreador' : 'Arquivo do TaskForge sincronizado');
+      }
+    });
+    this.addCommand({
+      id: 'conectar-calendario', name: 'Conectar ao Full Calendar (autorizar leitura)',
+      callback: async () => {
+        const ok = await this.conectarFCR();
+        if (ok) {
+          const novas = await this.sincronizarTarefasCalendario();
+          notificar('Calendário conectado! ' + novas + ' tarefa(s) concluída(s) importada(s).');
+        }
       }
     });
     this.addCommand({
