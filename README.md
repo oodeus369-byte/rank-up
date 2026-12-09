@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.3-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.4-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.9.4** - **Correção de carregamento:** o `onload` podia falhar e impedir a ativação do plugin se o Full Calendar estivesse carregando ou o token estivesse inválido (`withToken`, ICS, TaskForge e calendário agora são protegidos por try/catch). O plugin nunca mais deixa de ativar por causa da ponte com o calendário.
 - **1.9.3** - **Correção da leitura do calendário:** o `getEvents()` do Full Calendar foi chamado com a assinatura errada (1 argumento em vez de 2) e os eventos vêm aninhados em `.event` — por isso nenhuma tarefa aparecia mesmo com token válido. Corrigido: leitura robusta dos formatos, filtro de conclusão e XP por tarefa funcionando. Token já autorizado é reaproveitado sem pedir de novo.
 - **1.9.2** - **Conexão visível com o calendário:** a aba Hoje agora mostra o card **📋 Quest de Tarefas** mesmo sem autorização, com botão **🔗 Conectar ao calendário** (pede permissão ao Full Calendar uma vez e já sincroniza). Também há comando na paleta "Conectar ao Full Calendar" — antes o usuário não achava onde autorizar.
 - **1.9.1** - **Mais três temas escuros:** agora são 5 opções em Ajustes → Aparência — ◈ Padrão, ⚫ Abismo (roxo+preto), 🟣 **Necromante** (roxo profundo com brilho violeta), 💙 **Éter Azul** (azul elétrico brilhante) e 🌙 **Crepúsculo** (degrade roxo → azul). Todos mantêm a pegada Solo Leveling com fundo escuro, matriz de pontos e barras brilhantes.

@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.3';
+const VERSAO = '1.9.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4389,13 +4389,20 @@ class RastreadorPlugin extends Plugin {
     this._saves = 0;
     if (typeof window !== 'undefined') window._rhDados = this.dados;
     this.apiFCR = null;
-    const publicApi = this.obterPublicAPI();
-    if (publicApi && this.dados.settings.fcToken) {
-      this.apiFCR = publicApi.withToken(this.dados.settings.fcToken);
+    try {
+      const publicApi = this.obterPublicAPI();
+      if (publicApi && this.dados.settings.fcToken) {
+        this.apiFCR = publicApi.withToken(this.dados.settings.fcToken);
+      }
+    } catch (e) {
+      // Full Calendar pode ainda estar carregando ou o token pode estar
+      // inválido — nunca deixe isso impedir o RANK UP de ativar.
+      console.warn('RANK UP: não foi possível conectar ao Full Calendar no load:', e);
+      this.apiFCR = null;
     }
-    await this.sincronizarICS();
-    await this.sincronizarTaskForge();
-    if (this.apiFCR) await this.sincronizarTarefasCalendario();
+    try { await this.sincronizarICS(); } catch (e) { console.warn('RANK UP: ICS no load:', e); }
+    try { await this.sincronizarTaskForge(); } catch (e) { console.warn('RANK UP: TaskForge no load:', e); }
+    try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
@@ -4794,7 +4801,12 @@ class RastreadorPlugin extends Plugin {
       this.dados.settings.fcToken = token;
       await this.saveData(this.dados);
     }
-    this.apiFCR = publicApi.withToken(token);
+    try {
+      this.apiFCR = publicApi.withToken(token);
+    } catch (e) {
+      notificar('Falha ao usar o token do calendário: ' + e.message);
+      return false;
+    }
     if (!this.apiFCR) {
       notificar('Token inválido. Apague fcToken em Ajustes e reconecte.');
       return false;
