@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.6';
+const VERSAO = '1.8.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1513,6 +1513,41 @@ function renderizarGraficos(contentEl, series) {
   }
 }
 
+/* ---------- Formulário de pilar (permite criar/editar em cofre novo) ---------- */
+
+class PilarModal extends RhModal {
+  constructor(app, pilar, view) {
+    super(app);
+    this.pilar = pilar;
+    this.view = view;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    const d = this.view.plugin.dados;
+    const p = this.pilar;
+    contentEl.createEl('h2', { text: p ? 'Editar pilar' : 'Novo pilar' });
+    const campos = [
+      { key: 'nome', label: 'Nome', value: p?.nome || '' },
+      { key: 'descricao', label: 'Descrição', value: p?.descricao || '' },
+      { key: 'icone', label: 'Ícone (emoji)', value: p?.icone || '⭐' },
+      { key: 'cor', label: 'Cor (ex.: #4fc3f7)', value: p?.cor || '#4fc3f7' }
+    ];
+    new FormModal(this.app, p ? 'Editar pilar' : 'Novo pilar', campos, async v => {
+      const dados = this.view.plugin.dados;
+      if (p) Object.assign(p, { nome: v.nome, descricao: v.descricao, icone: v.icone, cor: v.cor });
+      else dados.pilares.push({
+        id: uid('pilar'), nome: v.nome, descricao: v.descricao || '',
+        icone: v.icone || '⭐', cor: v.cor || '#4fc3f7', metaIds: [], projetoIds: []
+      });
+      await this.view.plugin.salvar();
+      this.view.refresh();
+    }).open();
+    this.close();
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 /* ---------- Detalhes de um hábito (abre ao clicar no nome, bom no celular) ---------- */
 
 class HabitoModal extends RhModal {
@@ -2558,8 +2593,24 @@ class RastreadorView extends ItemView {
     const cabecalhoBanner = el('div', 'rh-banner-cabecalho');
     cabecalhoBanner.appendChild(el('span', 'rh-banner-titulo', 'PILARES DA VIDA'));
     cabecalhoBanner.appendChild(el('span', 'rh-banner-sub', 'A primeira coisa que você vê — clique num pilar para abrir os detalhes'));
+    const btnNovoPilar = el('button', 'rh-banner-novo-pilar', '＋ Novo pilar');
+    btnNovoPilar.title = 'Criar um pilar novo (Corpo, Mente, Espírito... o que você quiser)';
+    btnNovoPilar.addEventListener('click', () => new PilarModal(this.app, null, this).open());
+    cabecalhoBanner.appendChild(btnNovoPilar);
     this.banner.appendChild(cabecalhoBanner);
     const grade = el('div', 'rh-banner-grade');
+    if (!d.pilares.length) {
+      const vazio = el('div', 'rh-banner-vazio');
+      vazio.appendChild(el('div', 'rh-card-sub', 'Nenhum pilar ainda — crie o primeiro para começar a acompanhar suas áreas.'));
+      const padrao = el('button', 'rh-botao primario', '⚡ Criar pilares padrão (Corpo / Mente / Espírito)');
+      padrao.addEventListener('click', async () => {
+        d.pilares = PILARES.map(p => ({ id: p.id, nome: p.nome, descricao: p.id === 'corpo' ? 'Saúde, corpo e disciplina' : p.id === 'mente' ? 'Estudos e leitura' : 'Caminho espiritual', icone: p.icone, cor: p.cor, metaIds: [], projetoIds: [] }));
+        await this.plugin.salvar();
+        this.refresh();
+      });
+      vazio.appendChild(padrao);
+      grade.appendChild(vazio);
+    }
     for (const p of d.pilares) {
       const calc = calcPilar(d, p);
       const pctStatus = pctStatusPilar(d, p, calc);
@@ -3167,6 +3218,18 @@ class RastreadorView extends ItemView {
     }
     if (!calc.projetos.length) projetos.appendChild(el('div', 'rh-vazio', 'Nenhum projeto vinculado.'));
     this.conteudo.appendChild(projetos);
+
+    const acoesPilar = this.cartao('Gerenciar pilar');
+    acoesPilar.appendChild(this.botao('✎ Editar pilar', '', () => new PilarModal(this.app, pilar, this).open()));
+    acoesPilar.appendChild(this.botao('Excluir pilar', 'perigo', () => {
+      if (!confirm('Excluir o pilar "' + pilar.nome + '"? Projetos e hábitos não serão apagados.')) return;
+      const dd = this.plugin.dados;
+      dd.pilares = dd.pilares.filter(x => x.id !== pilar.id);
+      this.pilarAberto = null;
+      this.plugin.salvar();
+      this.refresh();
+    }));
+    this.conteudo.appendChild(acoesPilar);
   }
 
   /* -------------------- ABA: TREINOS -------------------- */
@@ -4015,12 +4078,22 @@ class RastreadorView extends ItemView {
       { key: 'inicio', label: 'Início', type: 'date', value: p?.inicio || '' },
       { key: 'fim', label: 'Fim', type: 'date', value: p?.fim || '' },
       { key: 'status', label: 'Status', type: 'select', value: p?.status || 'Em andamento', options: ['Em andamento', 'Não iniciados', 'Concluídos'].map(s => ({ value: s, label: s })) },
-      { key: 'visionBoard', label: 'Vision Board', value: p?.visionBoard || '' }
+      { key: 'visionBoard', label: 'Vision Board', value: p?.visionBoard || '' },
+      { key: 'pilarId', label: 'Pilar (vincular ao criar)', type: 'select',
+        value: p ? (d.pilares.find(x => (x.projetoIds || []).includes(p.id))?.id || '') : '',
+        options: [{ value: '', label: '— nenhum (crie pilares primeiro) —' }]
+          .concat((d.pilares || []).map(x => ({ value: x.id, label: x.nome }))) }
     ];
     new FormModal(this.app, p ? 'Editar projeto' : 'Novo projeto', campos, async v => {
       const areas = v.areas.split(',').map(s => s.trim()).filter(Boolean);
       if (p) Object.assign(p, { nome: v.nome, areas, inicio: v.inicio, fim: v.fim, status: v.status, visionBoard: v.visionBoard });
       else d.projetos.push({ id: uid('proj'), nome: v.nome, areas, inicio: v.inicio, fim: v.fim, status: v.status, visionBoard: v.visionBoard, metaIds: [] });
+      const projeto = p || d.projetos[d.projetos.length - 1];
+      for (const x of d.pilares) x.projetoIds = (x.projetoIds || []).filter(id => id !== projeto.id);
+      if (v.pilarId) {
+        const destino = d.pilares.find(x => x.id === v.pilarId);
+        if (destino) destino.projetoIds = [...(destino.projetoIds || []), projeto.id];
+      }
       await this.salvar();
     }).open();
   }

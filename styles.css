@@ -1437,6 +1437,11 @@
 
 .rh-tabela-ex .rh-col-ex:last-child { width: 34px; text-align: center; }
 
+/* ---- Gestão de pilares (cofre novo) ---- */
+.rh-banner-novo-pilar { margin-left: auto; background: rgba(79,195,247,.14); color: #4fc3f7; border: 1px solid rgba(79,195,247,.4); border-radius: 6px; padding: 5px 12px; font: 700 11px var(--font-monospace); cursor: pointer; }
+.rh-banner-novo-pilar:hover { background: rgba(79,195,247,.26); }
+.rh-banner-vazio { padding: 18px; border: 1px dashed rgba(79,195,247,.35); border-radius: 8px; text-align: center; }
+
 /* ---- Nome do hábito clicável (detalhe no celular) ---- */
 .rh-habito-clicavel { cursor: pointer; color: var(--text-accent); text-decoration: underline dotted rgba(79,195,247,.5); text-underline-offset: 3px; }
 .rh-habito-clicavel:hover { color: #4fc3f7; text-decoration-color: #4fc3f7; }
