@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.8.8';
+const VERSAO = '1.9.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -88,7 +88,9 @@ function dadosPadrao() {
       somAtivo: true,
       somVolume: 60,
       taskForgeAtivo: true,
-      taskForgeHora: '08:00'
+      taskForgeHora: '08:00',
+      tema: 'padrao',
+      xpTarefaCalendario: 15
     },
     gamificacao: {
       atributos: {},
@@ -112,7 +114,8 @@ function dadosPadrao() {
     registroTreinos: [],
     treinos: [],
     avaliacoes: [],
-    bibliotecaExercicios: []
+    bibliotecaExercicios: [],
+    tarefasCalendario: []
   };
 }
 
@@ -2420,6 +2423,7 @@ class RastreadorView extends ItemView {
   getIcon() { return 'list-checks'; }
   async onOpen() {
     this.contentEl.classList.add('rh-view');
+    this.contentEl.classList.toggle('rh-tema-abismo', this.dados().settings.tema === 'abismo');
     this.raiz = this.contentEl.createDiv({ cls: 'rh-root' });
     this.cabecalho = this.raiz.createDiv({ cls: 'rh-cabecalho' });
     this.banner = this.raiz.createDiv({ cls: 'rh-banner' });
@@ -2696,6 +2700,29 @@ class RastreadorView extends ItemView {
     acoes.appendChild(this.botao('Exportar nota do dia', '', () => this.plugin.exportarNota(data)));
     topo.appendChild(acoes);
     this.conteudo.appendChild(topo);
+
+    // Tarefas recorrentes do calendário (Full Calendar) como quests
+    const tarefasHoje = (d.tarefasCalendario || []).filter(t => String(t.data).slice(0, 10) === data);
+    if (tarefasHoje.length || (d.tarefasCalendario || []).length) {
+      const cardTarefas = this.cartao('📋 Quest de Tarefas (Calendário)',
+        'Tarefas do Full Calendar · concluídas valem ' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP cada');
+      cardTarefas.appendChild(this.botao('↻ Atualizar do calendário', '', async () => {
+        const novas = await this.plugin.sincronizarTarefasCalendario();
+        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s) · XP somado' : 'Tarefas do calendário atualizadas');
+        this.refresh();
+      }));
+      if (!tarefasHoje.length) {
+        cardTarefas.appendChild(el('div', 'rh-card-sub', 'Nenhuma tarefa de calendário para ' + formatar(data, { day: '2-digit', month: 'long' }) + '.'));
+      }
+      for (const t of tarefasHoje) {
+        const linha = el('div', 'rh-linha-habito');
+        const mark = el('span', 'rh-check' + (t.concluida ? ' feito' : ''), t.concluida ? '✓' : '');
+        linha.appendChild(mark);
+        linha.appendChild(el('span', 'rh-nome-habito', t.nome + (t.concluida ? ' · +' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP' : '')));
+        cardTarefas.appendChild(linha);
+      }
+      this.conteudo.appendChild(cardTarefas);
+    }
 
     if (sistema) {
       /* Chefão semanal */
@@ -3768,6 +3795,19 @@ class RastreadorView extends ItemView {
     });
     linhaBase.appendChild(selBase);
     f.appendChild(linhaBase);
+    const linhaXpTarefa = el('div', 'rh-form-linha');
+    linhaXpTarefa.appendChild(el('label', 'rh-label', 'XP por tarefa do calendário'));
+    const inpXpTarefa = el('input', 'rh-input');
+    inpXpTarefa.type = 'number';
+    inpXpTarefa.min = '0';
+    inpXpTarefa.value = d.settings.xpTarefaCalendario ?? 15;
+    inpXpTarefa.title = 'Cada tarefa concluída no Full Calendar vale este XP';
+    inpXpTarefa.addEventListener('change', async () => {
+      d.settings.xpTarefaCalendario = Math.max(0, Number(inpXpTarefa.value) || 0);
+      await this.salvar();
+    });
+    linhaXpTarefa.appendChild(inpXpTarefa);
+    f.appendChild(linhaXpTarefa);
     const linhaSemanal = el('div', 'rh-form-linha');
     linhaSemanal.appendChild(el('label', 'rh-label', 'Meta semanal padrão'));
     const inputSemanal = el('input', 'rh-input');
@@ -3876,7 +3916,24 @@ class RastreadorView extends ItemView {
     const linhaVol = el('div', 'rh-form-linha');
     linhaVol.append(rotVol, inpVol);
     sistCard.appendChild(linhaVol);
-    sistCard.appendChild(secao('Aparência', 'Parede de fundo do painel — usa uma imagem de Mídias/Imagens.'));
+    sistCard.appendChild(secao('Aparência', 'Parede de fundo e tema do painel.'));
+    const linhaTema = el('div', 'rh-form-linha');
+    linhaTema.appendChild(el('label', 'rh-label', 'Tema'));
+    const selTema = el('select', 'rh-input');
+    for (const [valor, rotulo] of [['padrao', '◈ Padrão (azul)'], ['abismo', '⚫ Abismo (Solo Leveling dark)']]) {
+      const op = el('option', '', rotulo); op.value = valor; selTema.appendChild(op);
+    }
+    selTema.value = d.settings.tema || 'padrao';
+    selTema.addEventListener('change', async () => {
+      d.settings.tema = selTema.value;
+      await this.salvar();
+      const views = this.app.workspace.getLeavesOfType(VIEW_TYPE);
+      for (const leaf of views) {
+        if (leaf.view && leaf.view.contentEl) leaf.view.contentEl.classList.toggle('rh-tema-abismo', d.settings.tema === 'abismo');
+      }
+    });
+    linhaTema.appendChild(selTema);
+    sistCard.appendChild(linhaTema);
     sistCard.appendChild(this.botao('🖼 Escolher imagem de fundo', '', () => {
       this.plugin.anexarArquivo('foto', d.settings, 'fundoImagem', () => this.refresh());
     }));
@@ -4313,6 +4370,7 @@ class RastreadorPlugin extends Plugin {
     }
     await this.sincronizarICS();
     await this.sincronizarTaskForge();
+    if (this.apiFCR) await this.sincronizarTarefasCalendario();
     this.registrarObservadorTaskForge();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
@@ -4323,6 +4381,13 @@ class RastreadorPlugin extends Plugin {
       callback: async () => {
         const ok = await this.sincronizarTaskForge();
         notificar(ok ? 'Conclusões do TaskForge importadas para o Rastreador' : 'Arquivo do TaskForge sincronizado');
+      }
+    });
+    this.addCommand({
+      id: 'sincronizar-tarefas-calendario', name: 'Sincronizar tarefas do calendário (Quest de Tarefas)',
+      callback: async () => {
+        const novas = await this.sincronizarTarefasCalendario();
+        notificar(novas ? novas + ' tarefa(s) concluída(s) importada(s)' : 'Tarefas do calendário sincronizadas');
       }
     });
     this.addCommand({
@@ -4361,7 +4426,10 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.somVolume === undefined) d.settings.somVolume = 60;
     if (d.settings.metaTreinosSemana === undefined) d.settings.metaTreinosSemana = 3;
     if (d.settings.taskForgeAtivo === undefined) d.settings.taskForgeAtivo = true;
-    if (!d.settings.taskForgeHora) d.settings.taskForgeHora = '08:00';
+    if (d.settings.taskForgeHora === undefined) d.settings.taskForgeHora = '08:00';
+    if (!d.settings.tema) d.settings.tema = 'padrao';
+    if (d.settings.xpTarefaCalendario === undefined) d.settings.xpTarefaCalendario = 15;
+    if (!Array.isArray(d.tarefasCalendario)) d.tarefasCalendario = [];
     if (d.gamificacao.moedasBonus === undefined) d.gamificacao.moedasBonus = 0;
     if (d.gamificacao.moedasGastas === undefined) d.gamificacao.moedasGastas = 0;
     if (!d.gamificacao.baus) d.gamificacao.baus = {};
@@ -4620,6 +4688,50 @@ class RastreadorPlugin extends Plugin {
       return true;
     } catch (e) {
       return false;
+    }
+  }
+  /* Puxa as tarefas do Full Calendar Remastered para a gamificação.
+     Guarda só o necessário (id/título/data/conclusão) no data.json. */
+  async sincronizarTarefasCalendario() {
+    const d = this.dados();
+    if (!this.apiFCR || !this.apiFCR.getEvents) return 0;
+    try {
+      const hoje = chaveHoje();
+      const inicio = deslocar(hoje, -7);
+      const fim = deslocar(hoje, 30);
+      const eventos = this.apiFCR.getEvents({
+        dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() },
+        isTask: true
+      }) || [];
+      const lista = (Array.isArray(eventos) ? eventos : (eventos.eventos || eventos.events || []))
+        .map(ev => {
+          const titulo = String(ev.title || ev.summary || 'Tarefa').trim();
+          const data = ev.data || ev.date || ev.startDate || (ev.start ? String(ev.start).slice(0, 10) : '');
+          let concluida = !!(ev.completed || ev.isCompleted || ev.done);
+          if (ev.completionDate || ev.completedAt) concluida = true;
+          return { id: String(ev.uid || ev.id || (titulo + '-' + data)), nome: titulo, data, concluida };
+        })
+        .filter(x => x.nome && /^\d{4}-\d{2}-\d{2}$/.test(String(x.data).slice(0, 10)));
+      // compara com o que já temos para saber se houve conclusão nova
+      const anteriores = d.tarefasCalendario || [];
+      const porId = new Map(anteriores.map(t => [t.id, t]));
+      let novasConclusoes = 0;
+      for (const t of lista) {
+        const ant = porId.get(t.id);
+        if (t.concluida && (!ant || !ant.concluida)) novasConclusoes++;
+      }
+      d.tarefasCalendario = lista;
+      if (novasConclusoes) {
+        const xp = Math.max(0, Number(d.settings.xpTarefaCalendario) || 0) * novasConclusoes;
+        if (xp) {
+          d.gamificacao.moedasBonus = (Number(d.gamificacao?.moedasBonus) || 0) + Math.floor(xp / 10);
+        }
+      }
+      await this.saveData(d);
+      return novasConclusoes;
+    } catch (e) {
+      console.warn('Falha ao ler tarefas do Full Calendar:', e);
+      return 0;
     }
   }
   obterPublicAPI() {

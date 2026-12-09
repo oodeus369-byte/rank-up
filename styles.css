@@ -1446,6 +1446,42 @@
 .rh-habito-clicavel { cursor: pointer; color: var(--text-accent); text-decoration: underline dotted rgba(79,195,247,.5); text-underline-offset: 3px; }
 .rh-habito-clicavel:hover { color: #4fc3f7; text-decoration-color: #4fc3f7; }
 
+/* ---- Tema ABISMO (Solo Leveling dark) ---- */
+.rh-view.rh-tema-abismo {
+  --background-primary: rgba(3, 6, 14, 0.98);
+  --background-secondary: rgba(2, 4, 10, 0.99);
+  --background-modifier-border: rgba(120, 90, 200, 0.32);
+  --background-modifier-hover: rgba(120, 90, 200, 0.15);
+  --background-modifier-form-field: rgba(2, 5, 12, 0.92);
+  --text-normal: #cdd6ef;
+  --text-muted: #6f7c9c;
+  --text-accent: #9b7bff;
+  --text-faint: #3e4766;
+  --interactive-accent: #6d4fd6;
+  --interactive-accent-hover: #9b7bff;
+  --interactive-normal: rgba(120, 90, 200, 0.16);
+  --interactive-hover: rgba(120, 90, 200, 0.3);
+  --input-bg: rgba(2, 5, 12, 0.92);
+  --input-border: rgba(120, 90, 200, 0.4);
+  --rh-fundo: rgba(6, 8, 20, 0.96);
+  --rh-borda: rgba(120, 90, 200, 0.36);
+  --rh-accent: #9b7bff;
+  background-color: #02040a;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(109, 79, 214, 0.22), transparent 62%),
+    radial-gradient(ellipse 75% 45% at 50% 118%, rgba(155, 123, 255, 0.14), transparent 62%),
+    radial-gradient(rgba(155, 123, 255, 0.12) 1px, transparent 1.6px);
+  background-size: auto, auto, 26px 26px;
+  background-position: center, center, 0 0;
+}
+.rh-tema-abismo .rh-card { background: linear-gradient(180deg, rgba(8, 6, 22, 0.96), rgba(3, 3, 12, 0.98)); border-color: rgba(120, 90, 200, 0.38); }
+.rh-tema-abismo .rh-card::before, .rh-tema-abismo .rh-card::after { border-color: #9b7bff; }
+.rh-tema-abismo .rh-card-titulo, .rh-tema-abismo .sl-gate-diario-titulo { color: #9b7bff; text-shadow: 0 0 10px rgba(155, 123, 255, 0.6); }
+.rh-tema-abismo .sl-strip { background: linear-gradient(90deg, rgba(20, 8, 45, 0.98), rgba(8, 4, 24, 0.98)); border-color: rgba(155, 123, 255, 0.45); }
+.rh-tema-abismo .sl-barra-fill { background: linear-gradient(90deg, #5a3fb0, #9b7bff); box-shadow: 0 0 16px rgba(155, 123, 255, 0.7); }
+.rh-tema-abismo .rh-banner-pilar { background: linear-gradient(180deg, rgba(9, 7, 24, 0.96), rgba(3, 3, 12, 0.98)); }
+.rh-tema-abismo .rh-botao.primario { background: linear-gradient(180deg, #6d4fd6, #4a2fa0); box-shadow: 0 0 14px rgba(109, 79, 214, 0.5); }
+
 /* ---- Gamificação da aba Treinos ---- */
 .rh-mapa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .rh-mapa-dia { border: 1px solid rgba(79,195,247,0.3); border-radius: 6px; padding: 6px 2px; text-align: center; background: rgba(5,14,30,0.8); }

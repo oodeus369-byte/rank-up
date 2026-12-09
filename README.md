@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.8.8-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.9.0-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.9.0** - **Tema Abismo + Quest de Tarefas do calendário:** (1) novo tema **⚫ Abismo** — preto profundo com.brilhos roxos/ciano, selecionável em Ajustes → Aparência, sem apagar o tema padrão; (2) tarefas **recorrentes do Full Calendar** (limpar casa, lavar banheiro, louça, quintal...) agora são puxadas via API do app e aparecem na aba Hoje como **"📋 Quest de Tarefas"** — cada conclusão no calendário vale **XP fixo configurável** (padrão 15), somando ao nível, Chefão e moedas. Botão "Atualizar do calendário", comando na paleta e sync automático no load.
 - **1.8.8** - **Pilares novos no acompanhamento:** corrigido o ícone/cor de pilares criados pelo usuário (antes aparecia `undefined` no banner, detalhe, tabela e relatório) — agora usam o emoji e a cor escolhidos no formulário. Confirmado que qualquer pilar novo entra normalmente no cálculo de equilíbrio/desequilíbrio, nível e Curva dos Pilares, sem limite de quantidade.
 - **1.8.7** - **Pilares em cofre novo:** o plugin instalava zerado e não havia como criar um pilar (bloqueando projetos/hábitos). Agora o banner tem **＋ Novo pilar** e, quando não há nenhum, o atalho **⚡ Criar pilares padrão (Corpo/Mente/Espírito)**; o detalhe do pilar ganhou **Editar/Excluir**; e o formulário de projeto agora tem campo **Pilar** para vincular já na criação.
 - **1.8.6** - **Detalhe do hábito no celular:** o nome de cada hábito na tabela "Todos os Hábitos" agora é clicável e abre um card com pilar, tipo, frequência, meta diária, Qtd. Feito, sequência, recorde e histórico dos últimos dias, com botões **✎ Editar** e **Excluir** — antes esses botões ficavam fora da tela no celular.
