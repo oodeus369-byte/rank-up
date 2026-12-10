@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.11.0-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.11.1-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.11.1** - **Data de início correta nas recorrentes:** o TaskNotes grava o início real no `DTSTART` da RRULE, mas o Full Calendar devolve um `scheduled` futuro — o plugin agora prioriza o `DTSTART`, então "limpar o banheiro" começa em 09/12/2026 (e não em 15/03/2027).
 - **1.11.0** - **Fim do problema das tarefas que não apareciam:** a busca no Full Calendar deixou de usar uma janela fixa de 30 dias a partir de hoje (por isso nada aparecia quando você navegava para outra data, ex.: 18/01/2027). Agora a janela cobre 1 ano antes a 2 anos depois, e **toda vez que você navegar de data** (setas, campo de data ou botão Hoje) o plugin busca e atualiza as tarefas automaticamente — sem clicar em nada.
 - **1.10.1** - Correção da expansão RRULE: a regra vinha dentro de `rawEvent.event` (não `ev.event`), então a expansão não acontecia e só a data-base era usada — por isso "limpar o banheiro" não aparecia no dia 21. Corrigido e validado com os eventos reais do debug (17 entradas, as duas tarefas no dia 21).
 - **1.10.0** - **Tarefas recorrentes em cada dia correto:** o plugin agora expande a RRULE do Full Calendar (FREQ=DAILY/WEEKLY/MONTHLY, BYDAY e INTERVAL) e cria uma entrada por ocorrência na Quest de Tarefas — antes usava só a data-base, então "limpar o banheiro" (semanal) não aparecia no dia 21 mostrado no calendário. Agora aparece em todas as segundas da janela, como no app.

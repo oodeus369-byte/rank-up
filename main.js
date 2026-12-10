@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.11.0';
+const VERSAO = '1.11.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4259,7 +4259,12 @@ class RastreadorView extends ItemView {
 function expandirRecorrenciaTaskForge(evento, inicio, fim) {
   const ev = (evento && evento.event) ? evento.event : (evento || {});
   const rrule = String(ev.rrule || '');
-  const base = String(ev.startDate || ev.date || '').slice(0, 10);
+  // O TaskNotes pode ter "scheduled" numa data futura (próxima instância)
+  // e o DTSTART da recurrence na data real de início — preferimos o DTSTART.
+  const dtStart = ((rrule.match(/DTSTART:(\d{8})/) || [])[1]) || '';
+  const baseDt = dtStart ? dtStart.slice(0, 4) + '-' + dtStart.slice(4, 6) + '-' + dtStart.slice(6, 8)
+    : String(ev.startDate || ev.date || '').slice(0, 10);
+  const base = baseDt;
   if (!rrule || !/^\d{4}-\d{2}-\d{2}$/.test(base)) return [];
   const freq = (rrule.match(/FREQ=([A-Z]+)/) || [])[1] || '';
   const intervalo = Math.max(1, Number((rrule.match(/INTERVAL=(\d+)/) || [])[1]) || 1);
@@ -4268,9 +4273,14 @@ function expandirRecorrenciaTaskForge(evento, inicio, fim) {
   const diasSemana = dias.split(',').map(x => mapaDia[x]).filter(x => x !== undefined);
   const skip = new Set((ev.skipDates || []).map(x => String(x).slice(0, 10)));
   const limite = new Date(fim + 'T23:59:59');
-  let cursor = new Date(base + 'T12:00:00');
+  // Começa na janela que o usuário está vendo (não no início da tarefa),
+  // para não gastar ocorrências em anos passados e nunca "esgotar" a série.
+  const inicioData = new Date(inicio + 'T12:00:00');
+  const baseData = new Date(base + 'T12:00:00');
+  let cursor = inicioData > baseData ? new Date(inicioData) : new Date(baseData);
   const saida = [];
-  while (cursor <= limite && saida.length < 200) {
+  // Sem limite fixo de ocorrências: a janela (inicio→fim) é que limita.
+  while (cursor <= limite && saida.length < 5000) {
     const chave = chaveHoje(cursor);
     const dow = cursor.getDay();
     let bate = false;
@@ -4813,7 +4823,9 @@ class RastreadorPlugin extends Plugin {
       return 0;
     }
     try {
-      // Janela ampla: cobre qualquer data que o usuário navegar no plugin.
+      // Janela centralizada na data navegada: 1 ano antes a 2 anos depois.
+      // Como o foco é sempre a data que o usuário está vendo, a janela se
+      // move com ele — nunca expira, sem acumular milhares de entradas inúteis.
       const hoje = foco || chaveHoje();
       const inicio = deslocar(hoje, -365);
       const fim = deslocar(hoje, 730);
