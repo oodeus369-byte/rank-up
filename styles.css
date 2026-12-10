@@ -1447,7 +1447,7 @@
 .rh-habito-clicavel:hover { color: #4fc3f7; text-decoration-color: #4fc3f7; }
 
 /* ---- Tema ABISMO (Solo Leveling dark) ---- */
-.rh-view.rh-tema-abismo {
+:is(.rh-view, .rh-modal).rh-tema-abismo {
   --background-primary: rgba(3, 6, 14, 0.98);
   --background-secondary: rgba(2, 4, 10, 0.99);
   --background-modifier-border: rgba(120, 90, 200, 0.32);
@@ -1483,7 +1483,7 @@
 .rh-tema-abismo .rh-botao.primario { background: linear-gradient(180deg, #6d4fd6, #4a2fa0); box-shadow: 0 0 14px rgba(109, 79, 214, 0.5); }
 
 /* ---- Tema NECROMANTE (roxo profundo com brilho violeta) ---- */
-.rh-view.rh-tema-necromante {
+:is(.rh-view, .rh-modal).rh-tema-necromante {
   --background-primary: rgba(8, 3, 16, 0.98);
   --background-secondary: rgba(5, 2, 12, 0.99);
   --background-modifier-border: rgba(168, 85, 247, 0.35);
@@ -1515,7 +1515,7 @@
 .rh-tema-necromante .rh-botao.primario { background: linear-gradient(180deg, #9333ea, #6b21a8); box-shadow: 0 0 14px rgba(147, 51, 234, 0.5); }
 
 /* ---- Tema ÉTER AZUL (azul elétrico brilhante) ---- */
-.rh-view.rh-tema-eter-azul {
+:is(.rh-view, .rh-modal).rh-tema-eter-azul {
   --background-primary: rgba(2, 10, 22, 0.98);
   --background-secondary: rgba(1, 6, 16, 0.99);
   --background-modifier-border: rgba(56, 189, 248, 0.4);
@@ -1547,7 +1547,7 @@
 .rh-tema-eter-azul .rh-botao.primario { background: linear-gradient(180deg, #0284c7, #075985); box-shadow: 0 0 14px rgba(2, 132, 199, 0.55); }
 
 /* ---- Tema CREPÚSCULO (roxo que vira azul) ---- */
-.rh-view.rh-tema-crepusculo {
+:is(.rh-view, .rh-modal).rh-tema-crepusculo {
   --background-primary: rgba(6, 5, 20, 0.98);
   --background-secondary: rgba(3, 3, 14, 0.99);
   --background-modifier-border: rgba(129, 140, 248, 0.38);
@@ -1664,78 +1664,119 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 }
 .modal:has(.sl-sistema) .modal-content { padding: 18px; }
 
-/* ---- Todos os modais do plugin: paleta azul do Sistema ----
-   (RhModal marca contentEl/containerEl com .rh-modal no main.js) */
+/* ---- Todos os modais do plugin: seguem o tema escolhido ----
+   RhModal marca contentEl/containerEl com .rh-modal e rh-tema-*.
+   No tema padrão cai no azul; nos demais, nas variáveis do tema. */
 .modal:has(.rh-modal) {
-  background-color: #050a14;
+  background-color: var(--background-primary, #050a14);
+  background-image: radial-gradient(rgba(127, 127, 160, 0.12) 1px, transparent 1.6px);
+  background-size: 26px 26px;
+  border: 1px solid var(--rh-borda, rgba(79, 195, 247, 0.35));
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 24px -8px var(--rh-accent, #4fc3f7);
+}
+.modal:has(.rh-modal.rh-tema-abismo) {
+  background-color: #02040a;
   background-image:
-    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(33, 150, 243, 0.17), transparent 62%),
-    radial-gradient(rgba(79, 195, 247, 0.14) 1px, transparent 1.6px);
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(109, 79, 214, 0.22), transparent 62%),
+    radial-gradient(rgba(155, 123, 255, 0.12) 1px, transparent 1.6px);
   background-size: auto, 26px 26px;
-  background-position: center, 0 0;
-  border: 1px solid rgba(79, 195, 247, 0.35);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 24px rgba(33, 150, 243, 0.18);
+}
+.modal:has(.rh-modal.rh-tema-necromante) {
+  background-color: #06020f;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(147, 51, 234, 0.28), transparent 60%),
+    radial-gradient(rgba(192, 132, 252, 0.14) 1px, transparent 1.6px);
+  background-size: auto, 24px 24px;
+}
+.modal:has(.rh-modal.rh-tema-eter-azul) {
+  background-color: #010814;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(2, 132, 199, 0.3), transparent 60%),
+    radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1.6px);
+  background-size: auto, 24px 24px;
+}
+.modal:has(.rh-modal.rh-tema-crepusculo) {
+  background-color: #04040f;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(147, 51, 234, 0.26), transparent 58%),
+    radial-gradient(ellipse 80% 55% at 85% 115%, rgba(2, 132, 199, 0.26), transparent 58%),
+    radial-gradient(rgba(129, 140, 248, 0.14) 1px, transparent 1.6px);
+  background-size: auto, auto, 25px 25px;
 }
 .modal:has(.rh-modal) .modal-title {
-  color: #4fc3f7;
+  color: var(--rh-accent, #4fc3f7);
   font-family: var(--font-monospace);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 15px;
-  border-bottom: 1px solid rgba(79, 195, 247, 0.3);
+  border-bottom: 1px solid var(--rh-borda, rgba(79, 195, 247, 0.3));
   padding-bottom: 8px;
 }
-.modal:has(.rh-modal) .modal-close-button { color: #86b2d6; }
-.modal:has(.rh-modal) .modal-close-button:hover { color: #4fc3f7; background: rgba(79, 195, 247, 0.14); }
+.modal:has(.rh-modal) .modal-close-button { color: var(--text-muted, #86b2d6); }
+.modal:has(.rh-modal) .modal-close-button:hover {
+  color: var(--rh-accent, #4fc3f7);
+  background: var(--background-modifier-hover, rgba(79, 195, 247, 0.14));
+}
 .rh-modal h1, .rh-modal h2, .rh-modal h3, .rh-modal h4 {
-  color: #4fc3f7;
-  border-bottom-color: rgba(79, 195, 247, 0.3);
+  color: var(--rh-accent, #4fc3f7);
+  border-bottom-color: var(--rh-borda, rgba(79, 195, 247, 0.3));
 }
-.rh-modal h1 { color: #eaf7ff; }
-.rh-modal .setting-item {
-  border-color: rgba(79, 195, 247, 0.22);
-}
-.rh-modal .setting-item-name { color: #d6ecff; font-weight: 600; }
-.rh-modal .setting-item-description { color: #86b2d6; }
+.rh-modal h1 { color: var(--text-normal, #eaf7ff); }
+.rh-modal .setting-item { border-color: var(--rh-borda, rgba(79, 195, 247, 0.22)); }
+.rh-modal .setting-item-name { color: var(--text-normal, #d6ecff); font-weight: 600; }
+.rh-modal .setting-item-description { color: var(--text-muted, #86b2d6); }
 .rh-modal input[type="text"], .rh-modal input[type="number"], .rh-modal input[type="search"],
 .rh-modal input[type="password"], .rh-modal input[type="date"], .rh-modal input[type="time"],
 .rh-modal textarea, .rh-modal select, .rh-modal .dropdown {
-  background: rgba(5, 14, 30, 0.85);
-  color: #d6ecff;
-  border-color: rgba(79, 195, 247, 0.35);
+  background: var(--input-bg, rgba(5, 14, 30, 0.9));
+  color: var(--text-normal, #d6ecff);
+  border-color: var(--input-border, var(--rh-borda, rgba(79, 195, 247, 0.35)));
 }
 .rh-modal input:focus, .rh-modal textarea:focus, .rh-modal select:focus {
-  border-color: #4fc3f7;
-  box-shadow: 0 0 0 2px rgba(79, 195, 247, 0.22);
+  border-color: var(--rh-accent, #4fc3f7);
+  box-shadow: 0 0 0 2px var(--background-modifier-hover, rgba(79, 195, 247, 0.22));
 }
 .rh-modal .setting-item-control input[type="text"],
-.rh-modal .setting-item-control input[type="number"] {
-  min-width: 90px;
+.rh-modal .setting-item-control input[type="number"] { min-width: 90px; }
+.rh-modal button, .rh-modal .clickable-icon { color: var(--text-normal, #d6ecff); }
+.rh-modal button:hover, .rh-modal .clickable-icon:hover {
+  color: var(--rh-accent, #4fc3f7);
+  background: var(--background-modifier-hover, rgba(79, 195, 247, 0.14));
 }
-.rh-modal button, .rh-modal .clickable-icon { color: #d6ecff; }
-.rh-modal button:hover, .rh-modal .clickable-icon:hover { color: #4fc3f7; background: rgba(79, 195, 247, 0.14); }
 .rh-modal .mod-cta {
-  background: #2196f3;
-  color: #ffffff;
+  background: var(--interactive-accent, #2196f3);
+  color: var(--text-on-accent, #ffffff);
   border: none;
 }
-.rh-modal .mod-cta:hover { background: #4fc3f7; color: #04121f; }
+.rh-modal .mod-cta:hover { filter: brightness(1.15); }
 .rh-modal .checkbox-container {
-  background: rgba(5, 14, 30, 0.85);
-  border-color: rgba(79, 195, 247, 0.35);
+  background: var(--input-bg, rgba(5, 14, 30, 0.9));
+  border-color: var(--rh-borda, rgba(79, 195, 247, 0.35));
 }
-.rh-modal .checkbox-container.is-enabled { background: #2196f3; border-color: #4fc3f7; }
-.rh-modal .progress-bar-bar { background: #2196f3; }
-.rh-modal .search-input-container input { background: rgba(5, 14, 30, 0.85); color: #d6ecff; }
-.rh-modal .suggestion-item { color: #d6ecff; }
-.rh-modal .suggestion-item.is-selected { background: rgba(79, 195, 247, 0.2); color: #eaf7ff; }
+.rh-modal .checkbox-container.is-enabled {
+  background: var(--interactive-accent, #2196f3);
+  border-color: var(--rh-accent, #4fc3f7);
+}
+.rh-modal .progress-bar-bar { background: var(--interactive-accent, #2196f3); }
+.rh-modal .search-input-container input {
+  background: var(--input-bg, rgba(5, 14, 30, 0.9));
+  color: var(--text-normal, #d6ecff);
+}
+.rh-modal .suggestion-item { color: var(--text-normal, #d6ecff); }
+.rh-modal .suggestion-item.is-selected {
+  background: var(--background-modifier-hover, rgba(79, 195, 247, 0.2));
+  color: var(--text-normal, #eaf7ff);
+}
 .rh-modal .menu, .rh-modal .dropdown-menu {
-  background: rgba(7, 15, 32, 0.98);
-  border: 1px solid rgba(79, 195, 247, 0.35);
+  background: var(--background-primary, rgba(7, 15, 32, 0.98));
+  border: 1px solid var(--rh-borda, rgba(79, 195, 247, 0.35));
 }
-.rh-modal .menu-item, .rh-modal .dropdown-item { color: #d6ecff; }
+.rh-modal .menu-item, .rh-modal .dropdown-item { color: var(--text-normal, #d6ecff); }
 .rh-modal .menu-item:hover, .rh-modal .dropdown-item:hover,
-.rh-modal .menu-item.selected { background: rgba(79, 195, 247, 0.18); color: #eaf7ff; }
+.rh-modal .menu-item.selected {
+  background: var(--background-modifier-hover, rgba(79, 195, 247, 0.18));
+  color: var(--text-normal, #eaf7ff);
+}
 
 /* ---- Missões Principais ---- */
 .sl-missao {

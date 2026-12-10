@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.6';
+const VERSAO = '1.12.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -721,8 +721,16 @@ const RANKS_TRILHO = [
 
 /* ---------- Base de todos os modais: aplica o tema do Sistema ----------
    Os modais do Obsidian são renderizados FORA de .rh-view, então não
-   herdam as variáveis do tema escuro. RhModal marca o contentEl com
-   .rh-modal e o styles.css reaplica ali a mesma paleta. */
+   herdam as variáveis do tema. RhModal marca o contentEl/containerEl com
+   .rh-modal E com a classe rh-tema-* escolhida, igual à view. */
+const TEMAS_RH = ['abismo', 'necromante', 'eter-azul', 'crepusculo'];
+function temaAtual() {
+  try {
+    const d = (typeof window !== 'undefined' && window._rhDados) || null;
+    const t = d && d.settings && d.settings.tema;
+    return TEMAS_RH.includes(t) ? t : 'padrao';
+  } catch (e) { return 'padrao'; }
+}
 class RhModal extends Modal {
   constructor(...args) {
     super(...args);
@@ -734,8 +742,13 @@ class RhModal extends Modal {
   }
   __marcaRh() {
     try {
-      if (this.contentEl) this.contentEl.classList.add('rh-modal');
-      if (this.containerEl) this.containerEl.classList.add('rh-modal');
+      const tema = temaAtual();
+      for (const no of [this.contentEl, this.containerEl]) {
+        if (!no) continue;
+        no.classList.add('rh-modal');
+        for (const t of TEMAS_RH) no.classList.remove('rh-tema-' + t);
+        if (tema !== 'padrao') no.classList.add('rh-tema-' + tema);
+      }
     } catch (e) { /* stub de teste sem DOM */ }
   }
 }
@@ -4153,7 +4166,7 @@ class RastreadorView extends ItemView {
       const views = this.app.workspace.getLeavesOfType(VIEW_TYPE);
       for (const leaf of views) {
         if (!leaf.view || !leaf.view.contentEl) continue;
-        for (const t of ['abismo', 'necromante', 'eter-azul', 'crepusculo']) leaf.view.contentEl.classList.remove('rh-tema-' + t);
+        for (const t of TEMAS_RH) leaf.view.contentEl.classList.remove('rh-tema-' + t);
         if (d.settings.tema !== 'padrao') leaf.view.contentEl.classList.add('rh-tema-' + d.settings.tema);
       }
     });

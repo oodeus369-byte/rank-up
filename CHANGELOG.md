@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.7]
+**Formulários com o mesmo tema:** os modais são renderizados fora da view, por isso não herdavam o `rh-tema-*` e ficavam no azul antigo. `RhModal` agora lê o tema atual e marca `contentEl`/`containerEl` com `rh-modal` + `rh-tema-*`; as variáveis de tema passam a valer também nos modais (`:is(.rh-view, .rh-modal).rh-tema-*`) e fundo, títulos, campos, botões, checkboxes e menus seguem `--rh-accent`, `--rh-borda`, `--interactive-accent`.
+
 ## [1.12.6]
 **Nome no cabeçalho:** o texto exibido "RASTREADOR DE HÁBITOS" virou "RANK UP". O id interno (`rastreador-odeus`), os comandos e os caminhos de pastas/arquivos seguem intactos para não quebrar integrações.
 

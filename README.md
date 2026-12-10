@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.12.6-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.12.7-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.12.7** - **Formulários com o mesmo tema:** todos os modais (hábitos, metas, projetos, treinos, avaliações, loja, status) agora recebem a classe do tema escolhido e seguem a mesma paleta da view — antes ficavam presos ao azul antigo.
 - **1.12.6** - **Nome no cabeçalho:** o texto "RASTREADOR DE HÁBITOS" foi trocado por **RANK UP** na interface (o `id` interno e os caminhos de arquivos continuam os mesmos, para não quebrar nada).
 - **1.12.5** - **Layout reorganizado:** o menu lateral agora fica do lado de tudo desde o topo, com o banner dos Pilares e a fala do Sistema dentro da área do painel (não mais soltos acima do menu). Os cards resumidos perderam os colchetes e o selo sobreposto, viraram 3 por linha e ficaram mais altos.
 - **1.12.4** - **Cards resumidos:** a aba Hoje agora abre mostrando só 4 cards compactos — Quest Diária (itens + XP + barra), Quest de Tarefas (XP por conclusão), Chefão Semanal (HP) e Missão Secreta — iguais ao protótipo. Clicar abre o conteúdo completo com "‹ Voltar ao Hoje".
