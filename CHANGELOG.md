@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.13.2]
+**Missão Secreta conclui ao abrir a aba:** o registro de visitas em `refresh()` salvava `gamificacao.visitas` mas nunca chamava `verificarSistema()` — então missões do tipo "Abra a aba Treinos/Metas/Histórico" nunca concluíam, mesmo com a visita registrada e o treino registrado pelo modal (que também só salvava). Agora, ao mudar a visita, o plugin salva e checa o Sistema na sequência (a conclusão credita +25 🪙 uma única vez e abre o aviso); o callback de "Registrar treino" também chama `verificarSistema()` após salvar. Sem risco de loop: o refresh disparado pelo salvar encontra a visita já marcada e não repete a checagem.
+
 ## [1.13.1]
 **Movimento mais fluido no celular:** a varredura de luz do item ativo trocou a animação de `left` por `transform: translateX` (composição na GPU, sem repaint); a digitação da faixa do Sistema passou de 22ms para 45ms por caractere; no celular, animações de `box-shadow`/`filter` ficam estáticas, o cursor pisca mais devagar e os cards usam `contain: layout paint style` para limitar repaint.
 

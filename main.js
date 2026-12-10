@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.13.1';
+const VERSAO = '1.13.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2507,7 +2507,17 @@ class RastreadorView extends ItemView {
       for (const [k, ativo] of Object.entries(mapa0)) {
         if (ativo && g0.visitas[k] !== hoje0) { g0.visitas[k] = hoje0; mudou0 = true; }
       }
-      if (mudou0) this.plugin.salvar();
+      if (mudou0) {
+        // Salva a visita e já checa a Missão Secreta: abrir a aba é a missão
+        // ("Abra a aba Treinos"), então ela conclui na hora, sem depender de
+        // outra ação. O segundo refresh (disparado pelo salvar) não repete,
+        // porque a visita já está marcada com a data de hoje.
+        const p = this.plugin;
+        Promise.resolve()
+          .then(() => p.salvar())
+          .then(() => (typeof p.verificarSistema === 'function' ? p.verificarSistema() : null))
+          .catch(e => console.warn('RANK UP: checagem da Missão Secreta:', e));
+      }
     }
     this.nav.querySelectorAll('.rh-aba').forEach(b =>
       b.classList.toggle('ativa', !this.pilarAberto && b.dataset.aba === this.aba));
@@ -4420,6 +4430,7 @@ class RastreadorView extends ItemView {
         if (tarefaCalistenia) tarefaCalistenia.quantidade = (Number(tarefaCalistenia.quantidade) || 0) + 1;
       }
       await this.salvar();
+      await this.plugin.verificarSistema();
       notificar('Treino registrado e Calistenia marcada em ' + v.data);
     }).open();
   }
