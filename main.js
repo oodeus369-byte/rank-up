@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.11.2';
+const VERSAO = '1.12.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2443,13 +2443,23 @@ class RastreadorView extends ItemView {
     this.raiz = this.contentEl.createDiv({ cls: 'rh-root' });
     this.cabecalho = this.raiz.createDiv({ cls: 'rh-cabecalho' });
     this.banner = this.raiz.createDiv({ cls: 'rh-banner' });
-    this.nav = this.raiz.createDiv({ cls: 'rh-abas' });
+    this.nav = this.raiz.createDiv({ cls: 'rh-menu-rpg' });
+    const icones = {
+      hoje: '⚔️', habitos: '📜', metas: '🚪', projetos: '🗡️',
+      treinos: '🏋️', historico: '📊', ajustes: '⚙️'
+    };
+    const cabeçaMenu = this.nav.createDiv({ cls: 'rh-menu-rpg-head' });
+    cabeçaMenu.appendChild(el('span', 'rh-menu-rpg-ponto', ''));
+    cabeçaMenu.appendChild(el('span', '', 'MENU DO SISTEMA'));
     for (const [id, nome] of ABAS) {
-      const botao = el('button', 'rh-aba' + (id === this.aba ? ' ativa' : ''), nome);
+      const botao = el('button', 'rh-aba' + (id === this.aba ? ' ativa' : ''));
       botao.dataset.aba = id;
+      botao.appendChild(el('span', 'rh-aba-ico', icones[id] || '◈'));
+      botao.appendChild(el('span', '', nome));
       botao.addEventListener('click', () => {
         this.pilarAberto = null;
         this.aba = id;
+        notificar('▸ ' + nome + ' — acessando o Sistema');
         this.refresh();
       });
       this.nav.appendChild(botao);
@@ -2457,7 +2467,9 @@ class RastreadorView extends ItemView {
     this.conteudo = this.raiz.createDiv({ cls: 'rh-conteudo' });
     this.refresh();
   }
-  async onClose() { /* nada */ }
+  async onClose() {
+    if (this._falaTimer) { clearInterval(this._falaTimer); this._falaTimer = null; }
+  }
   aplicarFundo() {
     if (!this.contentEl) return;
     const nome = this.dados().settings.fundoImagem || '';
@@ -2488,6 +2500,7 @@ class RastreadorView extends ItemView {
     }
     this.nav.querySelectorAll('.rh-aba').forEach(b =>
       b.classList.toggle('ativa', !this.pilarAberto && b.dataset.aba === this.aba));
+    this.renderFalaSistema();
     this.renderCabecalho();
     this.renderBanner();
     this.conteudo.empty();
@@ -2510,6 +2523,43 @@ class RastreadorView extends ItemView {
       ajustes: () => this.renderAjustes()
     };
     (renderizadores[this.aba] || renderizadores.hoje)();
+  }
+  // O Sistema "fala" com base nos dados reais do jogador.
+  renderFalaSistema() {
+    if (!this.falaSistema) {
+      this.falaSistema = this.raiz.createDiv({ cls: 'rh-fala-sistema' });
+      this.falaSistema.appendChild(el('span', 'rh-fala-avatar', '◈'));
+      this.falaTexto = this.falaSistema.createSpan({ cls: 'rh-fala-texto' });
+      if (this.raiz.insertBefore) this.raiz.insertBefore(this.falaSistema, this.nav);
+      else this.raiz.appendChild(this.falaSistema);
+    }
+    const d = this.dados();
+    const hoje = chaveHoje();
+    const q = questDoDia(d, hoje);
+    const prog = progressoNivel(xpTotal(d));
+    const rank = rankDeNivel(prog.nivel);
+    const chef = chefaoDaSemana(d);
+    const dano = danoChefao(d);
+    const restante = Math.max(0, chef.hpMax - dano);
+    const faltam = Math.max(0, q.programados.length - q.feitos.length);
+    let fala;
+    if (!d.habitos.length) fala = 'Sistema online. Crie seu primeiro hábito para começar a evoluir.';
+    else if (faltam === 0) fala = 'Quest Diária concluída! Bônus de ' + (Number(d.settings.xpQuest) || 50) + ' XP liberado — você está evoluindo.';
+    else if (restante > 0 && dano > 0) fala = 'Chefão ' + chef.nome + ' com ' + restante + ' HP restante. Faltam ' + faltam + ' item(ns) da Quest.';
+    else fala = rank.nome + ' · Nível ' + prog.nivel + '. Faltam ' + faltam + ' item(ns) para fechar a Quest Diária.';
+    if (fala === this._ultimaFala) return;
+    this._ultimaFala = fala;
+    if (this._falaTimer) { clearInterval(this._falaTimer); this._falaTimer = null; }
+    // Efeito de digitação: só roda quando a mensagem muda (evita reiniciar
+    // a cada refresh). Sem setInterval no ambiente de teste, escreve direto.
+    if (typeof setInterval !== 'function') { this.falaTexto.textContent = fala; return; }
+    this.falaTexto.textContent = '';
+    let i = 0;
+    this._falaTimer = setInterval(() => {
+      i++;
+      this.falaTexto.textContent = fala.slice(0, i);
+      if (i >= fala.length) { clearInterval(this._falaTimer); this._falaTimer = null; }
+    }, 18);
   }
   irPara(aba) { this.pilarAberto = null; this.aba = aba; this.refresh(); }
   abrirPilar(id) { this.pilarAberto = id; this.refresh(); }

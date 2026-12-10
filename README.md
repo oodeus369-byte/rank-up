@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.11.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.12.0-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.12.0** - **O Sistema ganhou vida:** as abas viraram um **menu lateral de RPG** (⚔️ Hoje, 📜 Hábitos, 🚪 Metas, 🗡️ Projetos, 🏋️ Treinos, 📊 Histórico, ⚙️ Ajustes) com brilho pulsando, ícones flutuando e varredura de luz no item ativo; os cards e a faixa do Sistema também respiram, e agora o **Sistema fala com você** usando seus dados reais (quest diária, rank/nível e HP do Chefão). No celular o menu vira uma barra horizontal. Respeita "reduzir animações" do sistema.
 - **1.11.2** - **Contabilização no game:** as tarefas recorrentes concluídas no TaskNotes agora somam **XP de verdade** (valor configurável, padrão 15) no `xpTotal` — entrando no nível, rank e Chefão Semanal, além das moedas que já eran derivadas do XP. Sem duplicação: cada conclusão conta uma vez.
 - **1.11.1** - **Data de início correta nas recorrentes:** o TaskNotes grava o início real no `DTSTART` da RRULE, mas o Full Calendar devolve um `scheduled` futuro — o plugin agora prioriza o `DTSTART`, então "limpar o banheiro" começa em 09/12/2026 (e não em 15/03/2027).
 - **1.11.0** - **Fim do problema das tarefas que não apareciam:** a busca no Full Calendar deixou de usar uma janela fixa de 30 dias a partir de hoje (por isso nada aparecia quando você navegava para outra data, ex.: 18/01/2027). Agora a janela cobre 1 ano antes a 2 anos depois, e **toda vez que você navegar de data** (setas, campo de data ou botão Hoje) o plugin busca e atualiza as tarefas automaticamente — sem clicar em nada.

@@ -6,6 +6,27 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.0]
+**O Sistema ganhou vida:** as abas viraram um menu lateral estilo RPG, com ícones por seção, brilho pulsando, varredura de luz e ícones flutuando no item ativo. Uma faixa "Sistema falando" escreve frases baseadas nos seus dados reais (Quest Diária, rank/nível, HP do Chefão), com efeito de digitação. Cards e painéis com animações suaves; no celular o menu vira barra horizontal; animações respeitam `prefers-reduced-motion`. Temas continuam valendo (a cor vem de `--rh-accent`).
+
+## [1.11.2]
+**Contabilização no game:** conclusões de tarefas do calendário somam XP no `xpTotal` (nível, rank, Chefão e moedas), uma vez por conclusão.
+
+## [1.11.1]
+**Data de início nas recorrentes:** o plugin prioriza o `DTSTART` da RRULE quando disponível, em vez do `scheduled` futuro.
+
+## [1.11.0]
+**Fim das tarefas que não apareciam:** janela de busca centralizada na data navegada (1 ano atrás / 2 anos à frente) e sincronização automática ao trocar de data.
+
+## [1.10.1]
+**Expansão RRULE corrigida:** a regra é lida de `rawEvent.event`.
+
+## [1.10.0]
+**Tarefas recorrentes em cada data correta:** expansão de RRULE (DAILY/WEEKLY/MONTHLY, BYDAY, INTERVAL).
+
+## [1.9.9]
+Avisos da Quest de Tarefas com tema do Sistema.
+
 ## [1.8.5]
 **Meta semanal de treinos configurável:** o "5 treinos" do Portão deixou de ser fixo — agora você escolhe em Ajustes → Cálculo (padrão 3 = seg/qua/sex; quando evoluir, sobe para 5 ou outro número de 1 a 31). A barra e o texto `X / N treinos` acompanham na hora.
 
