@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.9.9';
+const VERSAO = '1.10.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4231,6 +4231,52 @@ class RastreadorView extends ItemView {
   }
 }
 
+/* Expande uma RRULE simples (diária/semanal/mensal com INTERVAL e BYDAY)
+   em datas concretas dentro de uma janela — para tarefas recorrentes do
+   Full Calendar aparecerem em cada dia correto na Quest de Tarefas. */
+function expandirRecorrenciaTaskForge(evento, inicio, fim) {
+  const ev = (evento && evento.event) ? evento.event : (evento || {});
+  const rrule = String(ev.rrule || '');
+  const base = String(ev.startDate || ev.date || '').slice(0, 10);
+  if (!rrule || !/^\d{4}-\d{2}-\d{2}$/.test(base)) return [];
+  const freq = (rrule.match(/FREQ=([A-Z]+)/) || [])[1] || '';
+  const intervalo = Math.max(1, Number((rrule.match(/INTERVAL=(\d+)/) || [])[1]) || 1);
+  const dias = (rrule.match(/BYDAY=([A-Z,]+)/) || [])[1] || '';
+  const mapaDia = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+  const diasSemana = dias.split(',').map(x => mapaDia[x]).filter(x => x !== undefined);
+  const skip = new Set((ev.skipDates || []).map(x => String(x).slice(0, 10)));
+  const limite = new Date(fim + 'T23:59:59');
+  let cursor = new Date(base + 'T12:00:00');
+  const saida = [];
+  while (cursor <= limite && saida.length < 200) {
+    const chave = chaveHoje(cursor);
+    const dow = cursor.getDay();
+    let bate = false;
+    if (freq === 'DAILY') {
+      const diff = Math.round((cursor - new Date(base + 'T12:00:00')) / 86400000);
+      bate = diff % intervalo === 0;
+    } else if (freq === 'WEEKLY') {
+      // Inclui todas as ocorrências dos dias marcados dentro da janela.
+      // Ignoramos INTERVAL: o que o usuário vê no calendário são as instâncias,
+      // e é melhor mostrar uma a mais do que esconder uma que ele vê.
+      const diaBase = new Date(base + 'T12:00:00').getDay();
+      const alvo = diasSemana.length ? diasSemana : [diaBase];
+      bate = alvo.includes(dow) || chave === base;
+    } else if (freq === 'MONTHLY') {
+      const meses = (cursor.getFullYear() - new Date(base + 'T12:00:00').getFullYear()) * 12 + cursor.getMonth() - new Date(base + 'T12:00:00').getMonth();
+      bate = meses % intervalo === 0 && cursor.getDate() === new Date(base + 'T12:00:00').getDate();
+    } else if (!freq) {
+      bate = chave === base;
+    }
+    if (bate && chave >= inicio && chave <= fim && !skip.has(chave)) saida.push(chave);
+    if (freq === 'DAILY') cursor.setDate(cursor.getDate() + 1);
+    else if (freq === 'WEEKLY') cursor.setDate(cursor.getDate() + 1);
+    else if (freq === 'MONTHLY') cursor.setDate(cursor.getDate() + 1);
+    else break;
+  }
+  return saida;
+}
+
 /* ---------- Gamificação da aba Treinos ---------- */
 function chaveSegundaDe(chave) {
   const [a, m, d] = chave.split('-').map(Number);
@@ -4766,17 +4812,26 @@ class RastreadorPlugin extends Plugin {
             total: Array.isArray(bruto) ? bruto.length : null,
             amostra }, null, 2));
       } catch (e) { /* não impede a sincronização */ }
-      const normalizar = ev => {
-        const e = (ev && ev.event) ? ev.event : ev; // eventos vêm aninhados em .event
-        if (!e) return null;
-        const titulo = String(e.title || e.summary || '').trim();
-        const data = String(e.date || e.startDate || (e.start ? (typeof e.start === 'string' ? e.start.slice(0, 10) : '') : '')).slice(0, 10);
-        if (!titulo || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null;
-        let concluida = e.completed === true || e.isCompleted === true || !!e.completionDate || !!e.completedAt;
-        if (typeof e.completed === 'string' && e.completed) concluida = true;
-        return { id: String(e.uid || e.id || (titulo + '-' + data)), nome: titulo, data, concluida };
-      };
-      const lista = eventos.map(normalizar).filter(Boolean);
+      const lista = [];
+      const vistos = new Set();
+      for (const ev of eventos) {
+        const e = (ev && ev.event) ? ev.event : ev;
+        const titulo = String((e && e.title) || (e && e.summary) || '').trim();
+        if (!titulo) continue;
+        const rrule = String((e && e.rrule) || '');
+        const datas = rrule
+          ? expandirRecorrenciaTaskForge(ev, inicio, fim)
+          : [String((e && e.date) || (e && e.startDate) || '').slice(0, 10)];
+        for (const data of datas) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
+          let concluida = !!(e && (e.completed === true || e.isCompleted === true || e.completionDate || e.completedAt));
+          if (e && typeof e.completed === 'string' && e.completed) concluida = true;
+          const id = String((e && (e.uid || e.id)) || (titulo + '-' + data)) + '|' + data;
+          if (vistos.has(id)) continue;
+          vistos.add(id);
+          lista.push({ id, nome: titulo, data, concluida });
+        }
+      }
       const anteriores = d.tarefasCalendario || [];
       const porId = new Map(anteriores.map(t => [t.id, t]));
       let novasConclusoes = 0;
