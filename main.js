@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.10.0';
+const VERSAO = '1.10.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4815,13 +4815,16 @@ class RastreadorPlugin extends Plugin {
       const lista = [];
       const vistos = new Set();
       for (const ev of eventos) {
-        const e = (ev && ev.event) ? ev.event : ev;
-        const titulo = String((e && e.title) || (e && e.summary) || '').trim();
+        // o Full Calendar devolve: { title, date, rawEvent: { event: { rrule, ... } } }
+        const e = (ev && ev.rawEvent && ev.rawEvent.event) ? ev.rawEvent.event
+          : (ev && ev.event) ? ev.event : ev;
+        const titulo = String((e && e.title) || (ev && ev.title) || (e && e.summary) || '').trim();
         if (!titulo) continue;
         const rrule = String((e && e.rrule) || '');
+        const base = String((e && (e.startDate || e.date)) || (ev && ev.date) || '').slice(0, 10);
         const datas = rrule
-          ? expandirRecorrenciaTaskForge(ev, inicio, fim)
-          : [String((e && e.date) || (e && e.startDate) || '').slice(0, 10)];
+          ? expandirRecorrenciaTaskForge({ event: e }, inicio, fim)
+          : [base];
         for (const data of datas) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
           let concluida = !!(e && (e.completed === true || e.isCompleted === true || e.completionDate || e.completedAt));
