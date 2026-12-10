@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.10.1';
+const VERSAO = '1.11.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2512,15 +2512,15 @@ class RastreadorView extends ItemView {
     esq.appendChild(el('span', 'rh-versao', 'v' + VERSAO));
     const dir = el('div', 'rh-cabecalho-dir');
     const anterior = el('button', 'rh-nav-btn', '‹');
-    anterior.addEventListener('click', () => { this.dataSelecionada = deslocar(this.dataSelecionada, -1); this.refresh(); });
+    anterior.addEventListener('click', () => this.navegarData(-1));
     const dataInput = el('input', 'rh-data-input');
     dataInput.type = 'date';
     dataInput.value = this.dataSelecionada;
-    dataInput.addEventListener('change', () => { if (dataInput.value) { this.dataSelecionada = dataInput.value; this.refresh(); } });
+    dataInput.addEventListener('change', () => { if (dataInput.value) { this.dataSelecionada = dataInput.value; this.sincronizarCalendarioParaData(); this.refresh(); } });
     const proximo = el('button', 'rh-nav-btn', '›');
-    proximo.addEventListener('click', () => { this.dataSelecionada = deslocar(this.dataSelecionada, 1); this.refresh(); });
+    proximo.addEventListener('click', () => this.navegarData(1));
     const hojeBtn = el('button', 'rh-nav-hoje', 'Hoje');
-    hojeBtn.addEventListener('click', () => { this.dataSelecionada = chaveHoje(); this.refresh(); });
+    hojeBtn.addEventListener('click', () => { this.dataSelecionada = chaveHoje(); this.sincronizarCalendarioParaData(); this.refresh(); });
     dir.append(anterior, dataInput, proximo, hojeBtn);
     this.cabecalho.append(esq, dir);
   }
@@ -2553,6 +2553,28 @@ class RastreadorView extends ItemView {
     anel.style.background = 'conic-gradient(var(--interactive-accent) ' + pct + '%, var(--background-modifier-border) 0)';
     anel.appendChild(el('div', 'rh-anel-interno', pct + '%'));
     return anel;
+  }
+  // Toda vez que o usuário navega para outra data, busca as tarefas do
+  // calendário para aquela data — sem precisar clicar em nada.
+  sincronizarCalendarioParaData() {
+    if (!this.plugin.apiFCR) return;
+    if (this._syncCalendarioEmCurso) return;
+    const alvo = this.dataSelecionada;
+    if (this._ultimaSyncCalendario === alvo) return;
+    this._ultimaSyncCalendario = alvo;
+    this._syncCalendarioEmCurso = true;
+    Promise.resolve()
+      .then(() => this.plugin.sincronizarTarefasCalendario(alvo))
+      .then(() => {
+        this._syncCalendarioEmCurso = false;
+        if (this.dataSelecionada === alvo) this.refresh();
+      })
+      .catch(() => { this._syncCalendarioEmCurso = false; });
+  }
+  navegarData(delta) {
+    this.dataSelecionada = deslocar(this.dataSelecionada, delta);
+    this.sincronizarCalendarioParaData();
+    this.refresh();
   }
   botao(texto, classe, fn) {
     const b = el('button', 'rh-botao' + (classe ? ' ' + classe : ''), texto);
@@ -4779,7 +4801,7 @@ class RastreadorPlugin extends Plugin {
   }
   /* Puxa as tarefas do Full Calendar Remastered para a gamificação.
      Guarda só o necessário (id/título/data/conclusão) no data.json. */
-  async sincronizarTarefasCalendario() {
+  async sincronizarTarefasCalendario(foco) {
     const d = this.dados;
     if (!this.apiFCR || !this.apiFCR.getEvents) {
       try {
@@ -4791,9 +4813,10 @@ class RastreadorPlugin extends Plugin {
       return 0;
     }
     try {
-      const hoje = chaveHoje();
-      const inicio = deslocar(hoje, -14);
-      const fim = deslocar(hoje, 30);
+      // Janela ampla: cobre qualquer data que o usuário navegar no plugin.
+      const hoje = foco || chaveHoje();
+      const inicio = deslocar(hoje, -365);
+      const fim = deslocar(hoje, 730);
       const filtro = {
         dateRange: { startMillis: new Date(inicio + 'T00:00:00').getTime(), endMillis: new Date(fim + 'T23:59:59').getTime() },
         isTask: true
