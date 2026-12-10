@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.13.1]
+**Movimento mais fluido no celular:** a varredura de luz do item ativo trocou a animação de `left` por `transform: translateX` (composição na GPU, sem repaint); a digitação da faixa do Sistema passou de 22ms para 45ms por caractere; no celular, animações de `box-shadow`/`filter` ficam estáticas, o cursor pisca mais devagar e os cards usam `contain: layout paint style` para limitar repaint.
+
 ## [1.13.0]
 **Adaptação real à largura da tela:** a versão anterior travava a view com `overflow-x: hidden` e escondia o conteúdo — não era isso. Removido o travamento; a causa do estouro era `min-width: 900px` aplicado ao próprio container `.rh-tabela-diario/.rh-tabela-ex/.rh-tabela-av`, o mesmo que deveria rolar. A largura mínima agora fica só nas linhas (`.rh-linha-tabela`), o container tem `max-width: 100%` e `overflow-x: auto`, e todos os filhos da view usam `box-sizing: border-box` com `min-width: 0`. Rótulos com `white-space: nowrap` passam a quebrar linha no celular.
 

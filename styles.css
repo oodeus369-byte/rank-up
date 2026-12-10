@@ -2178,14 +2178,15 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   content: '';
   position: absolute;
   top: 0;
-  left: -60%;
+  left: 0;
   width: 40%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
   animation: rh-rpg-varredura 3s linear infinite;
   pointer-events: none;
 }
-@keyframes rh-rpg-varredura { from { left: -60%; } to { left: 130%; } }
+/* transform em vez de left: o navegador anima na GPU, sem repaint */
+@keyframes rh-rpg-varredura { from { transform: translateX(-160%); } to { transform: translateX(360%); } }
 .rh-fala-sistema {
   display: flex;
   align-items: center;
@@ -2424,4 +2425,15 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-linha-tabela { min-width: 880px; }
   .rh-mapa-semana { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rh-banner-grade { grid-template-columns: 1fr; }
+  /* Fluidez no celular: box-shadow/filter animados repintam a cada frame.
+     Ficam estáticos; transform/opacity (mais baratos) continuam. */
+  .rh-menu-rpg,
+  .rh-root .rh-aba.ativa,
+  .rh-fala-sistema,
+  .rh-aba-treinos .sl-gate-diario { animation: none !important; }
+  .rh-menu-rpg::before,
+  .rh-menu-rpg::after { animation: none !important; filter: none !important; }
+  .rh-root .sl-barra-fill { animation: rh-rpg-bar 1.4s ease-out !important; }
+  .rh-fala-texto::after { animation-duration: 1.2s; }
+  .rh-card { contain: layout paint style; }
 }

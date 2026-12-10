@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.13.0';
+const VERSAO = '1.13.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2589,7 +2589,7 @@ class RastreadorView extends ItemView {
           this._digitarFala();
         }, 3000);
       }
-    }, 22);
+    }, 45);
   }
   // O Sistema "fala" e fica alternando frases — como no protótipo.
   renderFalaSistema() {
