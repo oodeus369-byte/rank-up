@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.5';
+const VERSAO = '1.12.6';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2604,7 +2604,7 @@ class RastreadorView extends ItemView {
   renderCabecalho() {
     this.cabecalho.empty();
     const esq = el('div', 'rh-cabecalho-esq');
-    esq.appendChild(el('span', 'rh-marca', 'RASTREADOR DE HÁBITOS'));
+    esq.appendChild(el('span', 'rh-marca', 'RANK UP'));
     esq.appendChild(el('span', 'rh-versao', 'v' + VERSAO));
     const dir = el('div', 'rh-cabecalho-dir');
     const anterior = el('button', 'rh-nav-btn', '‹');

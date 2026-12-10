@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.6]
+**Nome no cabeçalho:** o texto exibido "RASTREADOR DE HÁBITOS" virou "RANK UP". O id interno (`rastreador-odeus`), os comandos e os caminhos de pastas/arquivos seguem intactos para não quebrar integrações.
+
 ## [1.12.5]
 **Layout reorganizado:** o grid da view usa áreas nomeadas — menu lateral ocupa a coluna esquerda em todas as linhas (começa no topo e fica sticky), enquanto cabeçalho, banner dos Pilares, fala do Sistema e conteúdo ficam na coluna direita. Cards resumidos: 3 por linha (2 no tablet, 1 no celular), mais altos, sem os colchetes `[ ]` do tema e sem o selo "ABRIR" sobreposto ao título; o clique é sinalizado pelo brilho no hover.
 
