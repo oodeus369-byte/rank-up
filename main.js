@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.0';
+const VERSAO = '1.12.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2467,9 +2467,7 @@ class RastreadorView extends ItemView {
     this.conteudo = this.raiz.createDiv({ cls: 'rh-conteudo' });
     this.refresh();
   }
-  async onClose() {
-    if (this._falaTimer) { clearInterval(this._falaTimer); this._falaTimer = null; }
-  }
+  async onClose() { this._pararFala(); }
   aplicarFundo() {
     if (!this.contentEl) return;
     const nome = this.dados().settings.fundoImagem || '';
@@ -2524,15 +2522,8 @@ class RastreadorView extends ItemView {
     };
     (renderizadores[this.aba] || renderizadores.hoje)();
   }
-  // O Sistema "fala" com base nos dados reais do jogador.
-  renderFalaSistema() {
-    if (!this.falaSistema) {
-      this.falaSistema = this.raiz.createDiv({ cls: 'rh-fala-sistema' });
-      this.falaSistema.appendChild(el('span', 'rh-fala-avatar', '◈'));
-      this.falaTexto = this.falaSistema.createSpan({ cls: 'rh-fala-texto' });
-      if (this.raiz.insertBefore) this.raiz.insertBefore(this.falaSistema, this.nav);
-      else this.raiz.appendChild(this.falaSistema);
-    }
+  // Frases do Sistema — todas lidas dos dados reais do jogador.
+  mensagensSistema() {
     const d = this.dados();
     const hoje = chaveHoje();
     const q = questDoDia(d, hoje);
@@ -2542,24 +2533,66 @@ class RastreadorView extends ItemView {
     const dano = danoChefao(d);
     const restante = Math.max(0, chef.hpMax - dano);
     const faltam = Math.max(0, q.programados.length - q.feitos.length);
-    let fala;
-    if (!d.habitos.length) fala = 'Sistema online. Crie seu primeiro hábito para começar a evoluir.';
-    else if (faltam === 0) fala = 'Quest Diária concluída! Bônus de ' + (Number(d.settings.xpQuest) || 50) + ' XP liberado — você está evoluindo.';
-    else if (restante > 0 && dano > 0) fala = 'Chefão ' + chef.nome + ' com ' + restante + ' HP restante. Faltam ' + faltam + ' item(ns) da Quest.';
-    else fala = rank.nome + ' · Nível ' + prog.nivel + '. Faltam ' + faltam + ' item(ns) para fechar a Quest Diária.';
-    if (fala === this._ultimaFala) return;
-    this._ultimaFala = fala;
+    if (!d.habitos.length) return [
+      'Sistema online. Crie seu primeiro hábito para começar a evoluir.',
+      'Eu acompanho cada passo seu. Vamos evoluir juntos.'
+    ];
+    const msgs = [];
+    if (faltam === 0) msgs.push('Quest Diária concluída! Bônus de ' + (Number(d.settings.xpQuest) || 50) + ' XP liberado — você está evoluindo.');
+    else msgs.push('Faltam ' + faltam + ' item(ns) para fechar a Quest Diária — você consegue.');
+    if (dano > 0 && restante > 0) msgs.push('Chefão ' + chef.nome + ' com ' + restante + ' HP restante. Continue atacando.');
+    else if (dano > 0) msgs.push('Chefão ' + chef.nome + ' derrotado esta semana. XP extra liberado!');
+    msgs.push(rank.nome + ' · Nível ' + prog.nivel + '. Faltam ' + Math.max(0, prog.proximo - prog.atual) + ' XP para o próximo nível.');
+    const concluidasHoje = (d.tarefasCalendario || []).filter(t => t.concluida && String(t.data).slice(0, 10) === hoje).length;
+    if (concluidasHoje) msgs.push(concluidasHoje + ' tarefa(s) do calendário concluída(s) hoje — XP contabilizado.');
+    msgs.push('Você tem ' + d.habitos.length + ' hábitos sob responsabilidade. Cada um conta.');
+    return msgs;
+  }
+  _pararFala() {
     if (this._falaTimer) { clearInterval(this._falaTimer); this._falaTimer = null; }
-    // Efeito de digitação: só roda quando a mensagem muda (evita reiniciar
-    // a cada refresh). Sem setInterval no ambiente de teste, escreve direto.
-    if (typeof setInterval !== 'function') { this.falaTexto.textContent = fala; return; }
+    if (this._falaEspera) { clearTimeout(this._falaEspera); this._falaEspera = null; }
+  }
+  // Digita a frase atual; quando termina, espera e passa para a próxima.
+  _digitarFala() {
+    if (!this.falaTexto || !this._falaMsgs || !this._falaMsgs.length) return;
+    const texto = this._falaMsgs[this._falaIdx % this._falaMsgs.length];
+    if (typeof setInterval !== 'function' || typeof setTimeout !== 'function') {
+      this.falaTexto.textContent = texto;
+      return;
+    }
     this.falaTexto.textContent = '';
     let i = 0;
     this._falaTimer = setInterval(() => {
       i++;
-      this.falaTexto.textContent = fala.slice(0, i);
-      if (i >= fala.length) { clearInterval(this._falaTimer); this._falaTimer = null; }
-    }, 18);
+      this.falaTexto.textContent = texto.slice(0, i);
+      if (i >= texto.length) {
+        clearInterval(this._falaTimer);
+        this._falaTimer = null;
+        this._falaEspera = setTimeout(() => {
+          this._falaEspera = null;
+          this._falaIdx++;
+          this._digitarFala();
+        }, 3000);
+      }
+    }, 22);
+  }
+  // O Sistema "fala" e fica alternando frases — como no protótipo.
+  renderFalaSistema() {
+    if (!this.falaSistema) {
+      this.falaSistema = this.raiz.createDiv({ cls: 'rh-fala-sistema' });
+      this.falaSistema.appendChild(el('span', 'rh-fala-avatar', '◈'));
+      this.falaTexto = this.falaSistema.createSpan({ cls: 'rh-fala-texto' });
+      if (this.raiz.insertBefore) this.raiz.insertBefore(this.falaSistema, this.nav);
+      else this.raiz.appendChild(this.falaSistema);
+    }
+    const mensagens = this.mensagensSistema();
+    const chave = mensagens.join('\u0001');
+    if (chave === this._ultimaFalaChave) return; // dados não mudaram: deixa o ciclo continuar
+    this._ultimaFalaChave = chave;
+    this._pararFala();
+    this._falaMsgs = mensagens;
+    this._falaIdx = 0;
+    this._digitarFala();
   }
   irPara(aba) { this.pilarAberto = null; this.aba = aba; this.refresh(); }
   abrirPilar(id) { this.pilarAberto = id; this.refresh(); }

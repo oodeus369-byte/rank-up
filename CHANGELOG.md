@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.1]
+**O Sistema alterna frases:** a faixa agora digita uma mensagem, espera 3 segundos e passa para a próxima, em ciclo — como no protótipo. As frases vêm dos dados reais (Quest Diária, Chefão, rank/XP, tarefas do calendário concluídas hoje). Um refresh não reinicia o ciclo; só uma mudança nos dados troca a sequência.
+
 ## [1.12.0]
 **O Sistema ganhou vida:** as abas viraram um menu lateral estilo RPG, com ícones por seção, brilho pulsando, varredura de luz e ícones flutuando no item ativo. Uma faixa "Sistema falando" escreve frases baseadas nos seus dados reais (Quest Diária, rank/nível, HP do Chefão), com efeito de digitação. Cards e painéis com animações suaves; no celular o menu vira barra horizontal; animações respeitam `prefers-reduced-motion`. Temas continuam valendo (a cor vem de `--rh-accent`).
 
