@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.5]
+**Layout reorganizado:** o grid da view usa áreas nomeadas — menu lateral ocupa a coluna esquerda em todas as linhas (começa no topo e fica sticky), enquanto cabeçalho, banner dos Pilares, fala do Sistema e conteúdo ficam na coluna direita. Cards resumidos: 3 por linha (2 no tablet, 1 no celular), mais altos, sem os colchetes `[ ]` do tema e sem o selo "ABRIR" sobreposto ao título; o clique é sinalizado pelo brilho no hover.
+
 ## [1.12.4]
 **Cards resumidos no Hoje:** a visão padrão mostra quatro cards compactos (⚡ Quest Diária, 📋 Quest de Tarefas, 👹 Chefão Semanal, 🏅 Missão Secreta), cada um com título, duas linhas de informação e barra de progresso. O conteúdo completo fica por trás do clique, com "‹ Voltar ao Hoje"; clicar em Quest Diária abre também a lista de itens.
 

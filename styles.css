@@ -2005,12 +2005,20 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 .rh-root {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-areas:
+    "menu cabecalho"
+    "menu banner"
+    "menu fala"
+    "menu conteudo";
   column-gap: 14px;
   align-items: start;
 }
-.rh-cabecalho, .rh-banner, .rh-fala-sistema { grid-column: 1 / -1; }
+.rh-cabecalho { grid-area: cabecalho; }
+.rh-banner { grid-area: banner; }
+.rh-fala-sistema { grid-area: fala; }
+.rh-conteudo { grid-area: conteudo; }
 .rh-menu-rpg {
-  grid-column: 1;
+  grid-area: menu;
   position: sticky;
   top: 8px;
   display: flex;
@@ -2173,7 +2181,10 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 @keyframes rh-rpg-cursor { 50% { opacity: 0; } }
 
 @media (max-width: 820px) {
-  .rh-root { grid-template-columns: 1fr; }
+  .rh-root {
+    grid-template-columns: 1fr;
+    grid-template-areas: "cabecalho" "banner" "fala" "menu" "conteudo";
+  }
   .rh-menu-rpg {
     position: static;
     flex-direction: row;
@@ -2184,11 +2195,14 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-menu-rpg-head { flex: 1 0 100%; margin-bottom: 2px; }
   .rh-root .rh-aba { width: auto; flex: 1 1 auto; font-size: 10px; padding: 8px; }
   .rh-aba-ico { width: auto; font-size: 14px; }
-  .rh-conteudo { grid-column: 1; }
 }
 /* Grade de cards resumidos (visão padrão do Hoje) */
-.rh-resumos-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.rh-card-resumo { min-height: 118px; }
+.rh-resumos-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rh-card-resumo {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+}
 .rh-card-resumo .rh-card-titulo {
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -2196,9 +2210,15 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   color: var(--rh-accent);
   text-shadow: 0 0 10px var(--rh-accent);
 }
+/* sem colchetes do tema nos cards resumidos */
+.rh-card-resumo .rh-card-titulo::before,
+.rh-card-resumo .rh-card-titulo::after { content: none !important; }
 .rh-card-resumo .rh-card-sub { font-size: 11px; margin: 3px 0; }
-.rh-card-resumo .rh-barra { margin-top: 9px; }
-.rh-card-resumo .rh-card-acesso-selo { opacity: 0.45; }
+.rh-card-resumo .rh-barra { margin-top: auto; }
+/* o clique é sinalizado pelo brilho no hover, sem selo sobreposto */
+.rh-card-resumo .rh-card-acesso-selo { display: none; }
+@media (max-width: 700px) { .rh-resumos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .rh-resumos-grade { grid-template-columns: 1fr; } }
 
 /* Cards-acesso clicáveis: abrir o conteúdo de cada Quest */
 .rh-card-acesso { cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
