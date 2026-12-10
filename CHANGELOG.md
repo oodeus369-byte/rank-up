@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.2]
+**Protótipo aplicado por completo:** cards da aba Hoje numerados (01, 02, 03, 04) via contador CSS, e barras de progresso animando o preenchimento ao abrir (`scaleX` da esquerda). Numeração restrita à aba Hoje; animações também respeitam `prefers-reduced-motion`.
+
 ## [1.12.1]
 **O Sistema alterna frases:** a faixa agora digita uma mensagem, espera 3 segundos e passa para a próxima, em ciclo — como no protótipo. As frases vêm dos dados reais (Quest Diária, Chefão, rank/XP, tarefas do calendário concluídas hoje). Um refresh não reinicia o ciclo; só uma mudança nos dados troca a sequência.
 

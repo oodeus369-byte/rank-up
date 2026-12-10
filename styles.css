@@ -2186,6 +2186,32 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-aba-ico { width: auto; font-size: 14px; }
   .rh-conteudo { grid-column: 1; }
 }
+/* Cards numerados (01, 02, 03...) e barras que preenchem sozinhas —
+   mesmo visual do protótipo, aplicado só à aba Hoje. */
+.rh-card-num { display: none; }
+.rh-modo-quest { counter-reset: rh-quest; }
+.rh-modo-quest .rh-card { counter-increment: rh-quest; }
+.rh-modo-quest .rh-card-num {
+  display: block;
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font: 900 26px/1 var(--font-monospace);
+  color: rgba(127, 107, 181, 0.18);
+  pointer-events: none;
+  user-select: none;
+}
+.rh-modo-quest .rh-card-num::before { content: counter(rh-quest, decimal-leading-zero); }
+.rh-root .rh-barra-preenchimento {
+  transform-origin: left center;
+  animation: rh-rpg-bar 1.4s ease-out;
+}
+.rh-root .sl-barra-fill {
+  transform-origin: left center;
+  animation: rh-rpg-bar 1.4s ease-out, sl-brilho 2.4s ease-in-out infinite;
+}
+@keyframes rh-rpg-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
 @media (prefers-reduced-motion: reduce) {
   .rh-menu-rpg,
   .rh-menu-rpg::before,
@@ -2196,5 +2222,7 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-root .rh-aba.ativa::after,
   .rh-fala-sistema,
   .rh-fala-avatar,
-  .rh-fala-texto::after { animation: none !important; }
+  .rh-fala-texto::after,
+  .rh-root .rh-barra-preenchimento,
+  .rh-root .sl-barra-fill { animation: none !important; }
 }
