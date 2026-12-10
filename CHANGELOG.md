@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.3]
+**Cards viram acessos clicáveis:** Quest Diária, Quest de Tarefas, Chefão Semanal, Missão Secreta e Itens da Quest abrem o conteúdo correspondente em uma tela própria, com botão "‹ Voltar ao Hoje". Cliques nos botões dentro dos cards (marcar hábito, atualizar calendário, abrir baú) não disparam a abertura. Numeração dos cards removida — a intenção era navegação, não decoração.
+
 ## [1.12.2]
 **Protótipo aplicado por completo:** cards da aba Hoje numerados (01, 02, 03, 04) via contador CSS, e barras de progresso animando o preenchimento ao abrir (`scaleX` da esquerda). Numeração restrita à aba Hoje; animações também respeitam `prefers-reduced-motion`.
 

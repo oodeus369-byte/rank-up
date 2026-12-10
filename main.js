@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.2';
+const VERSAO = '1.12.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2595,7 +2595,7 @@ class RastreadorView extends ItemView {
     this._falaIdx = 0;
     this._digitarFala();
   }
-  irPara(aba) { this.pilarAberto = null; this.aba = aba; this.refresh(); }
+  irPara(aba) { this.pilarAberto = null; this.hojeAberto = null; this.aba = aba; this.refresh(); }
   abrirPilar(id) { this.pilarAberto = id; this.refresh(); }
 
   dados() { return this.plugin.dados; }
@@ -2612,7 +2612,7 @@ class RastreadorView extends ItemView {
     const dataInput = el('input', 'rh-data-input');
     dataInput.type = 'date';
     dataInput.value = this.dataSelecionada;
-    dataInput.addEventListener('change', () => { if (dataInput.value) { this.dataSelecionada = dataInput.value; this.sincronizarCalendarioParaData(); this.refresh(); } });
+    dataInput.addEventListener('change', () => { if (dataInput.value) { this.hojeAberto = null; this.dataSelecionada = dataInput.value; this.sincronizarCalendarioParaData(); this.refresh(); } });
     const proximo = el('button', 'rh-nav-btn', '›');
     proximo.addEventListener('click', () => this.navegarData(1));
     const hojeBtn = el('button', 'rh-nav-hoje', 'Hoje');
@@ -2630,7 +2630,6 @@ class RastreadorView extends ItemView {
       img.alt = 'Capa de ' + (titulo || 'card');
       cartao.insertBefore(img, cartao.firstChild);
     };
-    cartao.appendChild(el('span', 'rh-card-num', ''));
     if (titulo) {
       const h = el('div', 'rh-card-titulo', titulo);
       cartao.appendChild(h);
@@ -2669,6 +2668,7 @@ class RastreadorView extends ItemView {
       .catch(() => { this._syncCalendarioEmCurso = false; });
   }
   navegarData(delta) {
+    this.hojeAberto = null;
     this.dataSelecionada = deslocar(this.dataSelecionada, delta);
     this.sincronizarCalendarioParaData();
     this.refresh();
@@ -2782,6 +2782,25 @@ class RastreadorView extends ItemView {
   }
 
   /* -------------------- ABA: HOJE -------------------- */
+  // Transforma um card num "acesso" clicável que abre o conteúdo dele.
+  tornarAcesso(card, tipo, rotulo) {
+    card.classList.add('rh-card-acesso');
+    card.dataset.acesso = tipo;
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.title = 'Clique para abrir: ' + rotulo;
+    card.appendChild(el('span', 'rh-card-acesso-selo', '▸ ' + rotulo));
+    const abrir = ev => {
+      if (ev && ev.target && ev.target.closest && ev.target.closest('button')) return;
+      this.hojeAberto = tipo;
+      this.refresh();
+    };
+    card.addEventListener('click', abrir);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(e); }
+    });
+    return card;
+  }
   renderHoje() {
     const d = this.dados();
     const data = this.dataSelecionada;
@@ -2815,6 +2834,7 @@ class RastreadorView extends ItemView {
     }
     linha.appendChild(info);
     resumo.appendChild(linha);
+    this.tornarAcesso(resumo, 'quest', 'ABRIR QUEST');
     topo.appendChild(resumo);
 
     const acoes = this.cartao('Atalhos', 'Registre rapidamente');
@@ -2857,6 +2877,7 @@ class RastreadorView extends ItemView {
       linha.appendChild(el('span', 'rh-nome-habito', t.nome + (t.concluida ? ' · +' + (Number(d.settings.xpTarefaCalendario) || 0) + ' XP' : '')));
       cardTarefas.appendChild(linha);
     }
+    this.tornarAcesso(cardTarefas, 'tarefas', 'ABRIR TAREFAS');
     this.conteudo.appendChild(cardTarefas);
 
     if (sistema) {
@@ -2882,6 +2903,7 @@ class RastreadorView extends ItemView {
         '×' + chef.fracassos + ' mais forte (falhou ' + chef.fracassos + 'x)'));
       infoChef.title = 'Dano = XP ganho de segunda a domingo. Se não derrubar até domingo, ele volta com 25% mais vida.';
       cardChef.appendChild(infoChef);
+      this.tornarAcesso(cardChef, 'chefao', 'ABRIR CHEFÃO');
       this.conteudo.appendChild(cardChef);
 
       /* Baú da Quest + Missão secreta */
@@ -2931,6 +2953,7 @@ class RastreadorView extends ItemView {
       if (feita) linhaMs.appendChild(el('span', 'sl-status ok', '✅ CONCLUÍDA +25 🪙'));
       else linhaMs.appendChild(el('span', 'sl-secreta-pendente', 'em andamento…'));
       cardMs.appendChild(linhaMs);
+      this.tornarAcesso(cardMs, 'secreta', 'ABRIR MISSÃO');
       this.conteudo.appendChild(cardMs);
     }
 
@@ -2948,7 +2971,25 @@ class RastreadorView extends ItemView {
         (programados.length < habs.length ? ' · ' + (habs.length - programados.length) + ' fora do dia' : '')));
       for (const h of habs) lista.appendChild(this.linhaHabito(h, data));
     }
+    this.tornarAcesso(lista, 'itens', 'ABRIR ITENS');
     this.conteudo.appendChild(lista);
+
+    // Modo "acesso aberto": mostra só o card clicado, com botão de voltar.
+    if (this.hojeAberto) {
+      const alvo = this.conteudo.querySelector('.rh-card-acesso[data-acesso="' + this.hojeAberto + '"]');
+      if (alvo) {
+        const painel = el('div', 'rh-acesso-detalhe');
+        painel.appendChild(this.botao('‹ VOLTAR AO HOJE', 'primario', () => {
+          this.hojeAberto = null;
+          this.refresh();
+        }));
+        painel.appendChild(alvo);
+        this.conteudo.empty();
+        this.conteudo.appendChild(painel);
+      } else {
+        this.hojeAberto = null;
+      }
+    }
   }
 
   linhaHabito(h, data) {

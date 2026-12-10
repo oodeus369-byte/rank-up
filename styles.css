@@ -2186,22 +2186,30 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-aba-ico { width: auto; font-size: 14px; }
   .rh-conteudo { grid-column: 1; }
 }
-/* Cards numerados (01, 02, 03...) e barras que preenchem sozinhas —
-   mesmo visual do protótipo, aplicado só à aba Hoje. */
-.rh-card-num { display: none; }
-.rh-modo-quest { counter-reset: rh-quest; }
-.rh-modo-quest .rh-card { counter-increment: rh-quest; }
-.rh-modo-quest .rh-card-num {
-  display: block;
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  font: 900 26px/1 var(--font-monospace);
-  color: rgba(127, 107, 181, 0.18);
-  pointer-events: none;
-  user-select: none;
+/* Cards-acesso clicáveis: abrir o conteúdo de cada Quest */
+.rh-card-acesso { cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.rh-root .rh-card-acesso:hover {
+  transform: translateY(-2px);
+  border-color: var(--rh-accent);
+  box-shadow: 0 0 18px -6px var(--rh-accent);
 }
-.rh-modo-quest .rh-card-num::before { content: counter(rh-quest, decimal-leading-zero); }
+.rh-card-acesso-selo {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  font: 700 9px/1 var(--font-monospace);
+  letter-spacing: 0.12em;
+  color: var(--rh-accent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.rh-card-acesso:hover .rh-card-acesso-selo { opacity: 1; text-shadow: 0 0 8px var(--rh-accent); }
+.rh-acesso-detalhe { display: flex; flex-direction: column; gap: 12px; }
+.rh-acesso-detalhe .rh-card-acesso { cursor: default; }
+.rh-acesso-detalhe .rh-card-acesso:hover { transform: none; box-shadow: none; }
+.rh-acesso-detalhe .rh-card-acesso-selo { display: none; }
+
+/* Barras que preenchem sozinhas */
 .rh-root .rh-barra-preenchimento {
   transform-origin: left center;
   animation: rh-rpg-bar 1.4s ease-out;
