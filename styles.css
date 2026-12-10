@@ -2186,6 +2186,20 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-aba-ico { width: auto; font-size: 14px; }
   .rh-conteudo { grid-column: 1; }
 }
+/* Grade de cards resumidos (visão padrão do Hoje) */
+.rh-resumos-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.rh-card-resumo { min-height: 118px; }
+.rh-card-resumo .rh-card-titulo {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rh-accent);
+  text-shadow: 0 0 10px var(--rh-accent);
+}
+.rh-card-resumo .rh-card-sub { font-size: 11px; margin: 3px 0; }
+.rh-card-resumo .rh-barra { margin-top: 9px; }
+.rh-card-resumo .rh-card-acesso-selo { opacity: 0.45; }
+
 /* Cards-acesso clicáveis: abrir o conteúdo de cada Quest */
 .rh-card-acesso { cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
 .rh-root .rh-card-acesso:hover {

@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.3';
+const VERSAO = '1.12.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2801,9 +2801,47 @@ class RastreadorView extends ItemView {
     });
     return card;
   }
+  // Card compacto: título, duas linhas de informação e barra de progresso.
+  cartaoResumo(icone, titulo, linhas, pct, tipo, rotulo) {
+    const card = el('div', 'rh-card rh-card-resumo');
+    card.appendChild(el('div', 'rh-card-titulo', icone + ' ' + titulo));
+    for (const linha of linhas) card.appendChild(el('div', 'rh-card-sub', linha));
+    card.appendChild(this.barra(pct));
+    return this.tornarAcesso(card, tipo, rotulo);
+  }
+  // Visão padrão da aba Hoje: só os resumidos, como um painel de missões.
+  renderResumosHoje(d, data) {
+    const todos = d.habitos.filter(h => h.ativo !== false);
+    const ativos = todos.filter(h => ehDiaDe(h, data));
+    const feitos = ativos.filter(h => valorDia(d, data, h.id)).length;
+    const pctQuest = ativos.length ? Math.round(feitos / ativos.length * 100) : 0;
+    const tarefasHoje = (d.tarefasCalendario || []).filter(t => String(t.data).slice(0, 10) === data);
+    const tarefasFeitas = tarefasHoje.filter(t => t.concluida).length;
+    const pctTarefas = tarefasHoje.length ? Math.round(tarefasFeitas / tarefasHoje.length * 100) : 0;
+    const chef = semanaCorrida(d);
+    const pctChef = Math.round(chef.dano / chef.hpMax * 100);
+    const ms = missaoSecretaDoDia(d);
+    const g = d.gamificacao || {};
+    const msFeita = !!(g.secreta && g.secreta.feita);
+    const grade = el('div', 'rh-resumos-grade');
+    grade.appendChild(this.cartaoResumo('⚡', 'QUEST DIÁRIA',
+      [feitos + ' / ' + ativos.length + ' itens concluídos', '⚡ +' + xpDoDia(d, data) + ' XP hoje'],
+      pctQuest, 'quest', 'ABRIR QUEST'));
+    grade.appendChild(this.cartaoResumo('📋', 'QUEST DE TAREFAS',
+      ['Tarefas do calendário', (Number(d.settings.xpTarefaCalendario) || 0) + ' XP por conclusão'],
+      pctTarefas, 'tarefas', 'ABRIR TAREFAS'));
+    grade.appendChild(this.cartaoResumo('👹', 'CHEFAO SEMANAL',
+      [chef.dano + ' / ' + chef.hpMax + ' HP', 'Resta ' + chef.restante + ' HP'],
+      pctChef, 'chefao', 'ABRIR CHEFÃO'));
+    grade.appendChild(this.cartaoResumo('🏅', 'MISSÃO SECRETA',
+      [msFeita ? 'CONCLUÍDA +25 🪙' : ms.desc, msFeita ? 'Recompensa resgatada' : 'Abra a missão'],
+      msFeita ? 100 : 10, 'secreta', 'ABRIR MISSÃO'));
+    this.conteudo.appendChild(grade);
+  }
   renderHoje() {
     const d = this.dados();
     const data = this.dataSelecionada;
+    if (!this.hojeAberto) { this.renderResumosHoje(d, data); return; }
     const todos = d.habitos.filter(h => h.ativo !== false);
     const ativos = todos.filter(h => ehDiaDe(h, data));
     const feitos = ativos.filter(h => valorDia(d, data, h.id)).length;
@@ -2976,14 +3014,17 @@ class RastreadorView extends ItemView {
 
     // Modo "acesso aberto": mostra só o card clicado, com botão de voltar.
     if (this.hojeAberto) {
-      const alvo = this.conteudo.querySelector('.rh-card-acesso[data-acesso="' + this.hojeAberto + '"]');
-      if (alvo) {
+      const seletor = this.hojeAberto === 'quest'
+        ? '.rh-card-acesso[data-acesso="quest"], .rh-card-acesso[data-acesso="itens"]'
+        : '.rh-card-acesso[data-acesso="' + this.hojeAberto + '"]';
+      const alvos = Array.from(this.conteudo.querySelectorAll(seletor));
+      if (alvos.length) {
         const painel = el('div', 'rh-acesso-detalhe');
         painel.appendChild(this.botao('‹ VOLTAR AO HOJE', 'primario', () => {
           this.hojeAberto = null;
           this.refresh();
         }));
-        painel.appendChild(alvo);
+        for (const alvo of alvos) painel.appendChild(alvo);
         this.conteudo.empty();
         this.conteudo.appendChild(painel);
       } else {

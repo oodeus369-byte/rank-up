@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.4]
+**Cards resumidos no Hoje:** a visão padrão mostra quatro cards compactos (⚡ Quest Diária, 📋 Quest de Tarefas, 👹 Chefão Semanal, 🏅 Missão Secreta), cada um com título, duas linhas de informação e barra de progresso. O conteúdo completo fica por trás do clique, com "‹ Voltar ao Hoje"; clicar em Quest Diária abre também a lista de itens.
+
 ## [1.12.3]
 **Cards viram acessos clicáveis:** Quest Diária, Quest de Tarefas, Chefão Semanal, Missão Secreta e Itens da Quest abrem o conteúdo correspondente em uma tela própria, com botão "‹ Voltar ao Hoje". Cliques nos botões dentro dos cards (marcar hábito, atualizar calendário, abrir baú) não disparam a abertura. Numeração dos cards removida — a intenção era navegação, não decoração.
 
