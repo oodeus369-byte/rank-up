@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.12.9-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.13.0-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -123,6 +123,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.13.0** - **Adaptação real à tela (correção do 1.12.9):** removido o `overflow-x: hidden` que travava a largura. O `min-width: 900px` saiu do container da tabela e ficou só nas linhas — agora o painel se ajusta ao celular e a rolagem horizontal acontece dentro da tabela, não da página.
 - **1.12.9** - **Celular sem arrastar a página:** a rolagem horizontal ficou só dentro das tabelas; títulos e textos longos quebram linha, cards ocupam 100% da largura e o menu virou um painel único com os 7 acessos em grade. Vale para todas as abas.
 - **1.12.8** - **Aba Treinos com a cara do Sistema:** cards, tabelas (Diário e Exercícios), filtros, grupos musculares, exercícios, selos e portões agora usam a paleta do tema, com brilho, hover e cabeçalho fixo nas tabelas (rolagem em vez de página infinita).
 - **1.12.7** - **Formulários com o mesmo tema:** todos os modais (hábitos, metas, projetos, treinos, avaliações, loja, status) agora recebem a classe do tema escolhido e seguem a mesma paleta da view — antes ficavam presos ao azul antigo.

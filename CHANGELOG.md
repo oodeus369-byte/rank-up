@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.13.0]
+**Adaptação real à largura da tela:** a versão anterior travava a view com `overflow-x: hidden` e escondia o conteúdo — não era isso. Removido o travamento; a causa do estouro era `min-width: 900px` aplicado ao próprio container `.rh-tabela-diario/.rh-tabela-ex/.rh-tabela-av`, o mesmo que deveria rolar. A largura mínima agora fica só nas linhas (`.rh-linha-tabela`), o container tem `max-width: 100%` e `overflow-x: auto`, e todos os filhos da view usam `box-sizing: border-box` com `min-width: 0`. Rótulos com `white-space: nowrap` passam a quebrar linha no celular.
+
 ## [1.12.9]
 **Celular sem rolagem lateral na página:** contenção horizontal em todas as abas (`overflow-x: hidden` na view), cards com `min-width: 0` e 100% de largura, textos longos com quebra de linha (títulos dos portões e chefões), tabelas rolando internamente com toque suave e menu reorganizado como um painel único em grade de 2 colunas. Mapa da semana vira 4 colunas no celular.
 
