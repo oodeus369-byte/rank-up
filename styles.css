@@ -2226,16 +2226,20 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
     grid-template-columns: 1fr;
     grid-template-areas: "cabecalho" "banner" "fala" "menu" "conteudo";
   }
+  /* Um painel só, com os 7 acessos em grade — não uma barra solta */
   .rh-menu-rpg {
     position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
-    padding: 9px;
+    padding: 10px;
+    border: 1px solid var(--rh-borda);
+    border-radius: 8px;
+    background: linear-gradient(180deg, var(--rh-fundo), transparent);
   }
-  .rh-menu-rpg-head { flex: 1 0 100%; margin-bottom: 2px; }
-  .rh-root .rh-aba { width: auto; flex: 1 1 auto; font-size: 10px; padding: 8px; }
-  .rh-aba-ico { width: auto; font-size: 14px; }
+  .rh-menu-rpg-head { grid-column: 1 / -1; margin: 0 0 4px; }
+  .rh-root .rh-aba { width: 100%; font-size: 10px; padding: 8px; }
+  .rh-aba-ico { font-size: 14px; }
 }
 /* Grade de cards resumidos (visão padrão do Hoje) */
 .rh-resumos-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -2377,4 +2381,40 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-root .sl-barra-fill,
   .rh-aba-treinos .sl-gate-diario,
   .rh-aba-treinos .rh-grupo-card { animation: none !important; }
+}
+
+/* ============================================================
+   CELULAR — nada de arrastar a página inteira para os lados.
+   A rolagem horizontal fica só dentro das tabelas.
+   ============================================================ */
+@media (max-width: 820px) {
+  .rh-view, .rh-root { max-width: 100%; overflow-x: hidden; }
+  .rh-root { padding-left: 8px; padding-right: 8px; }
+  .rh-root .rh-card,
+  .rh-root .rh-grade > *,
+  .rh-root .rh-banner,
+  .rh-root .rh-fala-sistema { min-width: 0; width: 100%; }
+  /* textos longos quebram em vez de estourar o card */
+  .rh-root .rh-card-titulo,
+  .rh-root .rh-card-sub,
+  .rh-root .rh-grande,
+  .rh-root .sl-gate-diario-titulo,
+  .rh-root .sl-gate-diario-sub,
+  .rh-root .rh-subtitulo {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .rh-root .sl-gate-diario { flex-wrap: wrap; }
+  /* tabelas rolam por dentro; a página não */
+  .rh-tabela {
+    max-width: 100%;
+    width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rh-linha-tabela { min-width: 880px; }
+  .rh-mapa-semana { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rh-calendario-acoes, .rh-chips, .rh-rodape { flex-wrap: wrap; }
+  .rh-banner-grade { grid-template-columns: 1fr; }
 }

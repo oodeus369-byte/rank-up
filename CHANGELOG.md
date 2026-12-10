@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.9]
+**Celular sem rolagem lateral na página:** contenção horizontal em todas as abas (`overflow-x: hidden` na view), cards com `min-width: 0` e 100% de largura, textos longos com quebra de linha (títulos dos portões e chefões), tabelas rolando internamente com toque suave e menu reorganizado como um painel único em grade de 2 colunas. Mapa da semana vira 4 colunas no celular.
+
 ## [1.12.8]
 **Aba Treinos com a cara do Sistema:** a view marca a aba com `rh-aba-treinos` e o CSS reaplica a paleta do tema em cards, tabelas, filtros, grupos musculares, exercícios, selos e Portão de Treino. Tabelas longas (Diário com 39 registros, Exercícios com observações extensas) ganham brilho da borda, cabeçalho fixo, hover luminoso e rolagem interna com altura máxima de 560px. Animações respeitam `prefers-reduced-motion`.
 
