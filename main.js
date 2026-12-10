@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.11.1';
+const VERSAO = '1.11.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -470,6 +470,18 @@ function xpTotal(d) {
   }
   total += metasBatidas(d).length * (Number(d.settings.xpMeta) || 100);
   total += xpMissoes(d);
+  // XP das tarefas recorrentes concluídas no calendário (TaskNotes/Full Calendar).
+  // Contado uma vez por conclusão, via lista persistida em tarefasCalendario.
+  const porTarefa = Number(d.settings.xpTarefaCalendario) || 0;
+  const vistasCal = new Set();
+  for (const t of (d.tarefasCalendario || [])) {
+    if (!t.concluida) continue;
+    if (String(t.data).slice(0, 10) > hoje) continue;
+    const chave = (t.id || '').split('|')[0] + '|' + t.data;
+    if (vistasCal.has(chave)) continue;
+    vistasCal.add(chave);
+    total += porTarefa;
+  }
   return total;
 }
 
@@ -4878,10 +4890,8 @@ class RastreadorPlugin extends Plugin {
         if (t.concluida && (!ant || !ant.concluida)) novasConclusoes++;
       }
       d.tarefasCalendario = lista;
-      if (novasConclusoes) {
-        const xp = Math.max(0, Number(d.settings.xpTarefaCalendario) || 0) * novasConclusoes;
-        d.gamificacao.moedasBonus = (Number(d.gamificacao?.moedasBonus) || 0) + Math.floor(xp / 10);
-      }
+      // XP e moedas são derivados de xpTotal() — não somamos moedas aqui
+      // para não contabilizar duas vezes. Só avisamos quantas concluídas entraram.
       await this.saveData(d);
       return novasConclusoes;
     } catch (e) {
