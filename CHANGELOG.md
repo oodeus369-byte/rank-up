@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.12.8]
+**Aba Treinos com a cara do Sistema:** a view marca a aba com `rh-aba-treinos` e o CSS reaplica a paleta do tema em cards, tabelas, filtros, grupos musculares, exercícios, selos e Portão de Treino. Tabelas longas (Diário com 39 registros, Exercícios com observações extensas) ganham brilho da borda, cabeçalho fixo, hover luminoso e rolagem interna com altura máxima de 560px. Animações respeitam `prefers-reduced-motion`.
+
 ## [1.12.7]
 **Formulários com o mesmo tema:** os modais são renderizados fora da view, por isso não herdavam o `rh-tema-*` e ficavam no azul antigo. `RhModal` agora lê o tema atual e marca `contentEl`/`containerEl` com `rh-modal` + `rh-tema-*`; as variáveis de tema passam a valer também nos modais (`:is(.rh-view, .rh-modal).rh-tema-*`) e fundo, títulos, campos, botões, checkboxes e menus seguem `--rh-accent`, `--rh-borda`, `--interactive-accent`.
 

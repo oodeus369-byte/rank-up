@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.12.7';
+const VERSAO = '1.12.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2515,6 +2515,7 @@ class RastreadorView extends ItemView {
     this.renderCabecalho();
     this.renderBanner();
     this.conteudo.classList.toggle('rh-modo-quest', this.aba === 'hoje' && !this.pilarAberto);
+    this.conteudo.classList.toggle('rh-aba-treinos', this.aba === 'treinos');
     this.conteudo.empty();
     if (this.pilarAberto) {
       const pilar = this.dados().pilares.find(p => p.id === this.pilarAberto);

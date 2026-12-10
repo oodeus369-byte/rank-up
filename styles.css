@@ -2295,6 +2295,73 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 }
 @keyframes rh-rpg-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
+/* ============================================================
+   ABA TREINOS — mesma cara do Sistema (cards, tabelas e HUD)
+   ============================================================ */
+.rh-aba-treinos .rh-card {
+  background: linear-gradient(180deg, var(--rh-fundo), var(--background-primary));
+  border-color: var(--rh-borda);
+  box-shadow: 0 0 18px -12px var(--rh-accent);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.rh-aba-treinos .rh-card:hover { border-color: var(--rh-accent); box-shadow: 0 0 20px -8px var(--rh-accent); }
+.rh-aba-treinos .rh-card-titulo {
+  color: var(--rh-accent);
+  text-shadow: 0 0 10px var(--rh-accent);
+  font-family: var(--font-monospace);
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}
+.rh-aba-treinos .rh-subtitulo { color: var(--rh-accent); letter-spacing: 0.14em; }
+.rh-aba-treinos .rh-tabela {
+  overflow-x: auto;
+  max-height: 560px;
+  overflow-y: auto;
+  background: rgba(3, 6, 16, 0.55);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35), 0 0 18px -10px var(--rh-accent);
+}
+.rh-aba-treinos .rh-cabecalho-tabela {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(90deg, var(--rh-borda), transparent);
+  color: var(--rh-accent);
+  font-family: var(--font-monospace);
+  border-bottom: 1px solid var(--rh-accent);
+}
+.rh-aba-treinos .rh-linha-tabela { transition: background 0.15s ease, color 0.15s ease; }
+.rh-aba-treinos .rh-linha-tabela:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.rh-aba-treinos .rh-linha-clicavel { cursor: pointer; }
+.rh-aba-treinos .rh-col-seta { color: var(--rh-accent); font-weight: 800; }
+.rh-aba-treinos .rh-grupo-card {
+  border-color: var(--rh-borda);
+  background: rgba(3, 6, 16, 0.7);
+  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+}
+.rh-aba-treinos .rh-grupo-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--rh-accent);
+  box-shadow: 0 0 14px -6px var(--rh-accent);
+}
+.rh-aba-treinos .rh-exercicio-linha {
+  color: var(--rh-accent);
+  border-bottom-color: var(--rh-borda);
+  font-family: var(--font-monospace);
+}
+.rh-aba-treinos .rh-exercicio-linha:hover { box-shadow: inset 3px 0 0 var(--rh-accent); }
+.rh-aba-treinos .rh-selo { border-color: var(--rh-borda); }
+.rh-aba-treinos .rh-selo.on { border-color: var(--rh-accent); box-shadow: 0 0 14px -5px var(--rh-accent); }
+.rh-aba-treinos .sl-gate-diario { animation: rh-rpg-fala 3s ease-in-out infinite; }
+.rh-aba-treinos .sl-gate-diario-titulo { color: var(--rh-accent); }
+.rh-aba-treinos .rh-grande {
+  font-family: var(--font-monospace);
+  color: var(--rh-accent);
+  text-shadow: 0 0 12px var(--rh-accent);
+}
+.rh-aba-treinos .rh-grande.gold { color: var(--text-accent); }
+.rh-aba-treinos .rh-grande.ok { color: var(--text-success, #7ee0a8); }
+.rh-aba-treinos .rh-calendario-acoes .rh-botao { font-family: var(--font-monospace); letter-spacing: 0.08em; }
+
 @media (prefers-reduced-motion: reduce) {
   .rh-menu-rpg,
   .rh-menu-rpg::before,
@@ -2307,5 +2374,7 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-fala-avatar,
   .rh-fala-texto::after,
   .rh-root .rh-barra-preenchimento,
-  .rh-root .sl-barra-fill { animation: none !important; }
+  .rh-root .sl-barra-fill,
+  .rh-aba-treinos .sl-gate-diario,
+  .rh-aba-treinos .rh-grupo-card { animation: none !important; }
 }
