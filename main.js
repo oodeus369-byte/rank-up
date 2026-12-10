@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.13.2';
+const VERSAO = '1.13.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4263,6 +4263,20 @@ class RastreadorView extends ItemView {
       'Hábitos (contador) → Metas (Qtd. Meta) → Projetos (Área/Prazo/Status) → Pilares (Progresso/Status, somente via projetos)'));
     sobre.appendChild(el('div', 'rh-card-sub', 'Treinos A/B/C alimentam o hábito Calistenia. Leia os dados com atenção: o progresso é recalculado dos registros diários, não copiado do Notion.'));
     this.conteudo.appendChild(sobre);
+
+    // ---- Plugins que trabalham em conjunto (observação para quem instala) ----
+    const conjunto = this.cartao('🤝 Plugins que trabalham em conjunto com o RANK UP',
+      'O RANK UP funciona sozinho — estes são opcionais e ligam os recursos extras');
+    const itensConjunto = [
+      '📅 Full Calendar (Remastered) — o RANK UP lê as tarefas da Agenda pela API: a Quest de Tarefas aparece na aba Hoje (inclusive recorrentes, em cada data certa) e cada conclusão soma XP no jogo. A conexão é feita pelo botão na própria Quest de Tarefas.',
+      '✅ TaskNotes — é onde você cria as suas tarefas, inclusive as recorrentes. Com a Agenda do TaskNotes visível no Full Calendar, o RANK UP importa as tarefas e contabiliza as concluídas aqui.',
+      '🗂 TaskForge — ponte opcional da Quest Diária: o RANK UP mantém o arquivo TaskNotes/Tasks/TaskForge - Tarefas.md só com os hábitos (a volta também é só para hábitos).',
+      '📦 BRAT — serve só para instalar e atualizar o RANK UP a partir do GitHub (oodeus369-byte/rank-up); ele não entra no jogo.'
+    ];
+    for (const item of itensConjunto) conjunto.appendChild(el('div', 'rh-card-sub', '▸ ' + item));
+    conjunto.appendChild(el('div', 'rh-card-sub',
+      'Sem esses plugins, hábitos, metas, projetos, treinos e toda a gamificação funcionam normalmente — você só perde a Quest de Tarefas do calendário e a ponte do TaskForge.'));
+    this.conteudo.appendChild(conjunto);
   }
 
 /* -------------------- MODAIS -------------------- */

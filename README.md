@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.13.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.13.3-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -105,6 +105,15 @@ No fim da aba **Hábitos** há um calendário mensal com **grade própria**, lid
 
 O embed `fc-calendar` dentro de uma view customizada não renderiza de forma confiável — por isso a grade do painel é própria, enquanto o Full Calendar continua sendo o destino externo dos eventos.
 
+## Plugins que trabalham em conjunto com o RANK UP
+
+> **Nenhum deles é obrigatório.** O RANK UP funciona sozinho (hábitos, metas, projetos, treinos e toda a gamificação). Estes plugins apenas ligam recursos extras — sem eles, você só perde a Quest de Tarefas do calendário e a ponte do TaskForge.
+
+- **📅 Full Calendar (Remastered)** — o RANK UP lê as tarefas da Agenda pela API: a Quest de Tarefas aparece na aba Hoje (inclusive tarefas recorrentes, em cada data certa) e cada conclusão soma XP no jogo. A conexão é feita pelo botão na própria Quest de Tarefas (primeira vez pede autorização; token em `settings.fcToken`).
+- **✅ TaskNotes** — é onde você cria as suas tarefas, inclusive as recorrentes. Com a Agenda do TaskNotes visível no Full Calendar, o RANK UP importa as tarefas e contabiliza as concluídas.
+- **🗂 TaskForge (ponte)** — opcional: o RANK UP mantém o arquivo `TaskNotes/Tasks/TaskForge - Tarefas.md` só com a Quest Diária (hábitos); a sincronização de volta também vale só para hábitos.
+- **📦 BRAT** — serve só para instalar/atualizar o RANK UP pelo GitHub ([oodeus369-byte/rank-up](https://github.com/oodeus369-byte/rank-up)); ele não entra no jogo.
+
 ## Como os números são calculados
 
 - **Hábitos não são recriados todo dia:** a lista é fixa (10 hábitos do Notion) e se repete em qualquer data. O registro diário é criado automaticamente na primeira marcação daquele dia.
@@ -123,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.13.3** - **Observação dos plugins em conjunto:** novo card no fim da aba Ajustes (e seção no README) listando Full Calendar, TaskNotes, TaskForge e BRAT — deixando claro que são opcionais e o que cada um liga.
 - **1.13.2** - **Missão Secreta conclui na hora:** abrir a aba pedida pela missão (ex.: "Abra a aba Treinos") agora conclui a missão na hora, com o aviso e os +25 🪙 — antes a visita era salva, mas a checagem nunca rodava. Registrar treino pelo modal também checa.
 - **1.13.1** - **Movimento mais fluido no celular:** a varredura de luz agora anima por `transform` (GPU), a digitação do Sistema foi espaçada e as animações que repintam (`box-shadow`/`filter`) ficam estáticas no celular.
 - **1.13.0** - **Adaptação real à tela (correção do 1.12.9):** removido o `overflow-x: hidden` que travava a largura. O `min-width: 900px` saiu do container da tabela e ficou só nas linhas — agora o painel se ajusta ao celular e a rolagem horizontal acontece dentro da tabela, não da página.
@@ -187,4 +197,6 @@ Tudo é salvo em `data.json` dentro da pasta do plugin. Backups automáticos a c
 
 ## Instalação
 
-Copie esta pasta para `<cofre>/.obsidian/plugins/rastreador-odeus/` e habilite em Configurações → Plugins comunitários.
+Copie esta pasta para `<cofre>/.obsidian/plugins/rastreador-odeus/` e habilite em Configurações → Plugins comunitários — ou instale/atualize pelo BRAT a partir de [oodeus369-byte/rank-up](https://github.com/oodeus369-byte/rank-up).
+
+Antes de instalar, veja a seção **Plugins que trabalham em conjunto** acima: Full Calendar, TaskNotes e TaskForge são opcionais, mas é com eles que a Quest de Tarefas do calendário e a ponte da Quest Diária funcionam.

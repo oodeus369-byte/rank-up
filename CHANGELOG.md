@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.13.3]
+**Observação dos plugins em conjunto:** a aba Ajustes ganha, no final, o card "Plugins que trabalham em conjunto com o RANK UP" — Full Calendar (Quest de Tarefas via API, XP por conclusão), TaskNotes (onde as tarefas são criadas, inclusive recorrentes), TaskForge (ponte da Quest Diária via arquivo, só hábitos) e BRAT (só instalação/atualização pelo GitHub). O texto deixa claro que nenhum deles é obrigatório: sem eles, o plugin funciona sozinho e perde apenas a Quest de Tarefas e a ponte. Mesma seção adicionada ao README do GitHub, com remissão na Instalação.
+
 ## [1.13.2]
 **Missão Secreta conclui ao abrir a aba:** o registro de visitas em `refresh()` salvava `gamificacao.visitas` mas nunca chamava `verificarSistema()` — então missões do tipo "Abra a aba Treinos/Metas/Histórico" nunca concluíam, mesmo com a visita registrada e o treino registrado pelo modal (que também só salvava). Agora, ao mudar a visita, o plugin salva e checa o Sistema na sequência (a conclusão credita +25 🪙 uma única vez e abre o aviso); o callback de "Registrar treino" também chama `verificarSistema()` após salvar. Sem risco de loop: o refresh disparado pelo salvar encontra a visita já marcada e não repete a checagem.
 
