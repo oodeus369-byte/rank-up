@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.13.4]
+**Marcações do TaskForge com o Obsidian fechado:** a comparação "o que virou [x] desde a última escrita" dependia de uma base só em memória (`_tfUltimoConteudo`); na primeira sincronização após abrir o Obsidian a base não existia, a importação era pulada e o arquivo era reescrito sem as marcações — marcações feitas no TaskForge com o Obsidian fechado se perdiam. Agora a base de conclusões (`settings.taskForgeBase`) é persistida no `data.json` a cada escrita e usada na abertura; sem base persistida (upgrade), todo [x] do arquivo ainda não registrado no plugin é importado. O anti-eco segue: conclusão já presente na base não reimporta, e o reset continua pulando a importação uma vez. Com o Obsidian aberto, o watcher do vault segue sincronizando ~1s após a mudança no arquivo.
+
 ## [1.13.3]
 **Observação dos plugins em conjunto:** a aba Ajustes ganha, no final, o card "Plugins que trabalham em conjunto com o RANK UP" — Full Calendar (Quest de Tarefas via API, XP por conclusão), TaskNotes (onde as tarefas são criadas, inclusive recorrentes), TaskForge (ponte da Quest Diária via arquivo, só hábitos) e BRAT (só instalação/atualização pelo GitHub). O texto deixa claro que nenhum deles é obrigatório: sem eles, o plugin funciona sozinho e perde apenas a Quest de Tarefas e a ponte. Mesma seção adicionada ao README do GitHub, com remissão na Instalação.
 

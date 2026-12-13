@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.13.3';
+const VERSAO = '1.13.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4648,20 +4648,21 @@ function mapaMarcacoesTaskForge(conteudo) {
   }
   return mapa;
 }
-function conclusoesNovasTaskForge(conteudoAtual, conteudoBase) {
-  // Só importa o que virou [x] no arquivo DESDE a última escrita do plugin.
-  // Sem isso, desmarcar um hábito no Rastreador seria desfeito: o salvar()
-  // releria o [x] antigo do TaskForge e marcaria de novo (parecia "travado").
-  const atual = mapaMarcacoesTaskForge(conteudoAtual);
-  const base = mapaMarcacoesTaskForge(conteudoBase);
+function conclusoesNovasDeMapas(atual, base) {
   const saida = [];
-  for (const chave of Object.keys(atual)) {
-    if (atual[chave] && !base[chave]) {
+  for (const chave of Object.keys(atual || {})) {
+    if (atual[chave] && !(base || {})[chave]) {
       const parte = chave.split('|');
       saida.push({ habitoId: parte[0], data: parte[1] });
     }
   }
   return saida;
+}
+function conclusoesNovasTaskForge(conteudoAtual, conteudoBase) {
+  // Só importa o que virou [x] no arquivo DESDE a última escrita do plugin.
+  // Sem isso, desmarcar um hábito no Rastreador seria desfeito: o salvar()
+  // releria o [x] antigo do TaskForge e marcaria de novo (parecia "travado").
+  return conclusoesNovasDeMapas(mapaMarcacoesTaskForge(conteudoAtual), mapaMarcacoesTaskForge(conteudoBase));
 }
 function conclusoesTaskForge(conteudo) {
   const saida = [];
@@ -4952,11 +4953,26 @@ class RastreadorPlugin extends Plugin {
       // (puladas quando os dados acabaram de ser redefinidos — senão o arquivo
       // antigo reimportaria as marcações e o reset pareceria não ter feito nada)
       let mudou = false;
-      const semBase = this._tfUltimoConteudo === undefined || this._tfUltimoConteudo === null;
-      const pularImportacao = this._tfPularImportacao === true || semBase;
+      const pularImportacao = this._tfPularImportacao === true;
       this._tfPularImportacao = false;
-      if (semBase) this._tfUltimoConteudo = conteudoAntigo; // 1ª execução: o arquivo atual é a base
-      const concluidas = pularImportacao ? [] : conclusoesNovasTaskForge(conteudoAntigo, this._tfUltimoConteudo);
+      // Base de comparação: última escrita do plugin nesta sessão OU a
+      // persistida no data.json (settings.taskForgeBase) — esta sobrevive a
+      // fechar/abrir o Obsidian. Sem base nenhuma (1ª vez após atualizar):
+      // base vazia, ou seja, todo [x] do arquivo que ainda não está no plugin
+      // é marcação feita no TaskForge — INCLUSIVE com o Obsidian fechado —
+      // e deve ser importado (antes era pulado e o arquivo sobrescrito,
+      // perdendo as marcações offline). O laço abaixo ignora o que já está
+      // registrado (valorAtual > 0), então o eco continua barrado.
+      const mapaAtual = mapaMarcacoesTaskForge(conteudoAntigo);
+      let mapaBase;
+      if (this._tfUltimoConteudo !== undefined && this._tfUltimoConteudo !== null) {
+        mapaBase = mapaMarcacoesTaskForge(this._tfUltimoConteudo);
+      } else if (d.settings && d.settings.taskForgeBase && typeof d.settings.taskForgeBase === 'object') {
+        mapaBase = d.settings.taskForgeBase;
+      } else {
+        mapaBase = {};
+      }
+      const concluidas = pularImportacao ? [] : conclusoesNovasDeMapas(mapaAtual, mapaBase);
       for (const c of concluidas) {
         const habito = (d.habitos || []).find(h => h.id === c.habitoId);
         if (!habito) continue;
@@ -4989,8 +5005,19 @@ class RastreadorPlugin extends Plugin {
         }
       }
       // Guarda o que escrevemos: na próxima passada, só o que mudar no arquivo
-      // (fora destes bytes) conta como marcação feita no app.
+      // (fora destes bytes) conta como marcação feita no app. A base também é
+      // persistida no data.json para a comparação sobreviver ao próximo
+      // fechamento/abertura do Obsidian (marcações offline importam na volta).
       this._tfUltimoConteudo = conteudo;
+      const mapaGerado = mapaMarcacoesTaskForge(conteudo);
+      const baseNova = {};
+      for (const chave of Object.keys(mapaGerado)) if (mapaGerado[chave]) baseNova[chave] = true;
+      if (JSON.stringify(baseNova) !== JSON.stringify(d.settings.taskForgeBase || {})) {
+        d.settings.taskForgeBase = baseNova;
+        d.atualizadoEm = new Date().toISOString();
+        if (typeof window !== 'undefined') window._rhDados = d;
+        await this.saveData(d);
+      }
       return mudou;
     } catch (e) {
       console.warn('Falha ao sincronizar com TaskForge:', e);

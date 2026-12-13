@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.13.3-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.13.4-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -132,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.13.4** - **Marcações do TaskForge com o Obsidian fechado:** corrigido — a primeira sincronização ao abrir pulava a importação e sobrescrevia o arquivo, perdendo as marcações offline. Agora a base de comparação é persistida no `data.json` e as marcações feitas no app entram ao abrir.
 - **1.13.3** - **Observação dos plugins em conjunto:** novo card no fim da aba Ajustes (e seção no README) listando Full Calendar, TaskNotes, TaskForge e BRAT — deixando claro que são opcionais e o que cada um liga.
 - **1.13.2** - **Missão Secreta conclui na hora:** abrir a aba pedida pela missão (ex.: "Abra a aba Treinos") agora conclui a missão na hora, com o aviso e os +25 🪙 — antes a visita era salva, mas a checagem nunca rodava. Registrar treino pelo modal também checa.
 - **1.13.1** - **Movimento mais fluido no celular:** a varredura de luz agora anima por `transform` (GPU), a digitação do Sistema foi espaçada e as animações que repintam (`box-shadow`/`filter`) ficam estáticas no celular.
