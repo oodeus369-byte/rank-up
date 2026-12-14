@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.3';
+const VERSAO = '1.14.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2527,7 +2527,9 @@ class RastreadorView extends ItemView {
       b.classList.toggle('ativa', !this.pilarAberto && b.dataset.aba === this.aba));
     this.renderFalaSistema();
     this.renderCabecalho();
-    this.renderBanner();
+    // Painel dos Pilares: só na aba Hoje (as outras abas mostram só o delas)
+    if (this.aba === 'hoje') this.renderBanner();
+    else if (this.banner && this.banner.empty) this.banner.empty();
     this.conteudo.classList.toggle('rh-modo-quest', this.aba === 'hoje' && !this.pilarAberto);
     this.conteudo.classList.toggle('rh-aba-treinos', this.aba === 'treinos');
     this.conteudo.empty();
@@ -3509,48 +3511,11 @@ class RastreadorView extends ItemView {
     const d = this.dados();
     const hoje = chaveHoje();
     if (d.settings.sistemaAtivo !== false) {
-      const temHoje = (d.registroTreinos || []).some(r => r.data === hoje);
-      const seq = sequenciaTreinos(d);
-      const semana = (d.registroTreinos || []).filter(r => r.data > deslocar(hoje, -7) && r.data <= hoje).length;
-      const gate = el('div', 'sl-gate-diario ' + (temHoje ? ' conquistado' : ' pendente'));
-      const esq = el('div', 'sl-gate-diario-esq');
-      esq.appendChild(el('div', 'sl-gate-diario-titulo',
-        temHoje ? '🚪 PORTÃO DE TREINO — ABERTO' : '🚪 PORTÃO DE TREINO — FECHADO'));
-      esq.appendChild(el('div', 'sl-gate-diario-sub',
-        (temHoje ? 'Treino de hoje registrado ✓' : 'Nenhum treino registrado hoje') +
-        ' · ' + semana + ' nos últimos 7 dias · sequência ' + seq + ' 🔥'));
-      gate.appendChild(esq);
-      if (!temHoje) {
-        const acao = el('button', 'sl-gate-diario-acao', '⚡ REGISTRAR TREINO DE HOJE');
-        acao.title = 'Registra o treino de hoje E marca o hábito Calistenia automaticamente';
-        acao.addEventListener('click', async () => { await this.plugin.registrarTreinoHoje(); });
-        gate.appendChild(acao);
-      }
-      this.conteudo.appendChild(gate);
-
-      // HUD de treinos
-      const hud = el('div', 'rh-grade');
-      const metaSemanal = Math.max(1, Math.min(31, Number(d.settings.metaTreinosSemana) || 3));
-      const painéis = [
-        ['Sequência atual', seq + ' 🔥', ''],
-        ['XP da semana', '+' + (semana * 30), ' gold'],
-        ['Treinos no mês', String((d.registroTreinos || []).filter(r => String(r.data).slice(0, 7) === hoje.slice(0, 7)).length), ' ok']
-      ];
-      for (const [rotulo, valor, classe] of painéis) {
-        const p = this.cartao(rotulo);
-        p.appendChild(el('div', 'rh-grande' + classe, valor));
-        hud.appendChild(p);
-      }
-      const prog = this.cartao('Progresso do Portão (meta semanal: ' + metaSemanal + ' treinos)');
-      prog.appendChild(this.barra(Math.min(100, Math.round(semana / metaSemanal * 100))));
-      prog.appendChild(el('div', 'rh-card-sub', semana + ' / ' + metaSemanal + ' treinos'));
-      hud.appendChild(prog);
-      this.conteudo.appendChild(hud);
-
-      // Rank de Treino (calistenia): card limpo; a escala abre ao clicar nele
+      // Rank de Treino no TOPO da aba (visível ao abrir Treinos);
+      // a escala de títulos abre ao clicar no card.
       const rt = rankTreino(d);
       const cardRank = this.cartao('🏅 RANK DE TREINO — CALISTENIA',
-        'Consistência semanal rumo ao próximo rank · clique para ver a escala');
+        'Consistência semanal rumo ao próximo título · clique para ver a escala');
       cardRank.classList.add('rh-rank-treino-card');
       cardRank.setAttribute('role', 'button');
       cardRank.setAttribute('tabindex', '0');
@@ -3593,6 +3558,44 @@ class RastreadorView extends ItemView {
       cardRank.addEventListener('click', alternarRanks);
       cardRank.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarRanks(); } });
       this.conteudo.appendChild(cardRank);
+
+      const temHoje = (d.registroTreinos || []).some(r => r.data === hoje);
+      const seq = sequenciaTreinos(d);
+      const semana = (d.registroTreinos || []).filter(r => r.data > deslocar(hoje, -7) && r.data <= hoje).length;
+      const gate = el('div', 'sl-gate-diario ' + (temHoje ? ' conquistado' : ' pendente'));
+      const esq = el('div', 'sl-gate-diario-esq');
+      esq.appendChild(el('div', 'sl-gate-diario-titulo',
+        temHoje ? '🚪 PORTÃO DE TREINO — ABERTO' : '🚪 PORTÃO DE TREINO — FECHADO'));
+      esq.appendChild(el('div', 'sl-gate-diario-sub',
+        (temHoje ? 'Treino de hoje registrado ✓' : 'Nenhum treino registrado hoje') +
+        ' · ' + semana + ' nos últimos 7 dias · sequência ' + seq + ' 🔥'));
+      gate.appendChild(esq);
+      if (!temHoje) {
+        const acao = el('button', 'sl-gate-diario-acao', '⚡ REGISTRAR TREINO DE HOJE');
+        acao.title = 'Registra o treino de hoje E marca o hábito Calistenia automaticamente';
+        acao.addEventListener('click', async () => { await this.plugin.registrarTreinoHoje(); });
+        gate.appendChild(acao);
+      }
+      this.conteudo.appendChild(gate);
+
+      // HUD de treinos
+      const hud = el('div', 'rh-grade');
+      const metaSemanal = Math.max(1, Math.min(31, Number(d.settings.metaTreinosSemana) || 3));
+      const painéis = [
+        ['Sequência atual', seq + ' 🔥', ''],
+        ['XP da semana', '+' + (semana * 30), ' gold'],
+        ['Treinos no mês', String((d.registroTreinos || []).filter(r => String(r.data).slice(0, 7) === hoje.slice(0, 7)).length), ' ok']
+      ];
+      for (const [rotulo, valor, classe] of painéis) {
+        const p = this.cartao(rotulo);
+        p.appendChild(el('div', 'rh-grande' + classe, valor));
+        hud.appendChild(p);
+      }
+      const prog = this.cartao('Progresso do Portão (meta semanal: ' + metaSemanal + ' treinos)');
+      prog.appendChild(this.barra(Math.min(100, Math.round(semana / metaSemanal * 100))));
+      prog.appendChild(el('div', 'rh-card-sub', semana + ' / ' + metaSemanal + ' treinos'));
+      hud.appendChild(prog);
+      this.conteudo.appendChild(hud);
 
       // Mapa de calor da semana
       const mapa = this.cartao('📅 Mapa da semana', 'Cada ✓ é um treino registrado');

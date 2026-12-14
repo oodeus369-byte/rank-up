@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.4]
+**Painel dos Pilares só na aba Hoje:** `refresh()` só chama `renderBanner()` quando a aba é Hoje (nas demais, o banner é esvaziado) — cada aba mostra só o conteúdo dela. O detalhe de um pilar continua acessível a partir do Hoje. **Rank de Treino no topo:** o card foi movido para o primeiro lugar da aba Treinos (antes do Portão/HUD), visível ao abrir a aba; a escala segue expansível ao clicar.
+
 ## [1.14.3]
 **Rank de Treino sem letras:** os degraus de treino não usam mais E/D/C/B/A/S — essas letras já pertencem ao rank global do XP (`rankDeNivel`) e geravam confusão. Ficaram só os títulos com ícone próprio (🌱 Iniciante, 🥋 Aprendiz, 🥊 Lutador, ⚔️ Guerreiro, 🎯 Mestre, 🏆 Lenda, 👑 Monarca) no selo do card, na tabela expansível e nos avisos de subida/queda. O estado guardado (`gamificacao.treinoRank`) passou a ser o nome do título; valores antigos em letra são migrados na leitura em `verificarSistema`. Critério, bônus de XP e queda gradual inalterados.
 
