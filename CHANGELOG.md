@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.5]
+**Marcos do Rank de Treino baseados em pesquisa:** revisão dos textos de marco de cada título com base em literatura acessada (PubMed/ACSM): a inflexão neural→hipertrofia ocorre por volta de 3–4 semanas (Moritani & deVries 1980; Damas et al. 2016 — área de fibra detectável até a semana 10) — Aprendiz (4) ancorado nela; Lutador (8) celebrado por progresso **mensurável** (não há estudo para "visível a terceiros" num prazo fechado); Guerreiro (16) mantido por ser conservador frente aos protocolos; Mestre (26) coincide com a definição ACSM 2009 de intermediário (~6 meses consistentes); Lenda (39) sem âncora fisiológica (convenção de jogo, texto suavizado para não prometer muscle-up em prazo); Monarca (52) ajustado de "elite/domínio" para "base intermediária sólida" (ACSM reserva "avançado" a anos). Limiares de semanas, bônus de XP e queda gradual (-4/semana) inalterados — a punição segue regra motivacional do jogo, mais dura que a fisiologia (1 semana isolada não reduz massa; força em geral se mantém até ~4 semanas de pausa — Mujika & Padilla 2001; Coleman et al. 2024; perda mensurável aparece em pausas de ~10 semanas — Halonen et al. 2024).
+
 ## [1.14.4]
 **Painel dos Pilares só na aba Hoje:** `refresh()` só chama `renderBanner()` quando a aba é Hoje (nas demais, o banner é esvaziado) — cada aba mostra só o conteúdo dela. O detalhe de um pilar continua acessível a partir do Hoje. **Rank de Treino no topo:** o card foi movido para o primeiro lugar da aba Treinos (antes do Portão/HUD), visível ao abrir a aba; a escala segue expansível ao clicar.
 

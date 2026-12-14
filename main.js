@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.4';
+const VERSAO = '1.14.5';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4651,13 +4651,13 @@ function selosTreino(d) {
 /* Sem letras aqui de propósito: E/D/C/B/A/S já são o rank GLOBAL do XP.
    O rank de treino usa só títulos próprios, com ícone, pra não confundir. */
 const RANKS_TREINO = [
-  { icone: '🌱', nome: 'Iniciante', min: 0, xp: 0, marco: 'Primeiros movimentos, aprendendo a base' },
-  { icone: '🥋', nome: 'Aprendiz', min: 4, xp: 50, marco: '≈1 mês: o hábito de treinar se forma' },
-  { icone: '🥊', nome: 'Lutador', min: 8, xp: 150, marco: '≈2 meses: força base, primeiras flexões' },
-  { icone: '⚔️', nome: 'Guerreiro', min: 16, xp: 350, marco: '≈4 meses: o corpo começa a mudar visivelmente' },
-  { icone: '🎯', nome: 'Mestre', min: 26, xp: 700, marco: '≈6 meses: domínio das variações principais' },
-  { icone: '🏆', nome: 'Lenda', min: 39, xp: 1200, marco: '≈9 meses: barra fixa estrita, muscle-up em progresso' },
-  { icone: '👑', nome: 'Monarca', min: 52, xp: 2000, marco: '1 ano de consistência: elite da calistenia' }
+  { icone: '🌱', nome: 'Iniciante', min: 0, xp: 0, marco: 'Primeiros movimentos: a força vem da coordenação neural' },
+  { icone: '🥋', nome: 'Aprendiz', min: 4, xp: 50, marco: '≈1 mês: a hipertrofia começa a dominar (inflexão ~3–4 sem.)' },
+  { icone: '🥊', nome: 'Lutador', min: 8, xp: 150, marco: '≈2 meses: força mensurável subindo (mais reps, variações melhores)' },
+  { icone: '⚔️', nome: 'Guerreiro', min: 16, xp: 350, marco: '≈4 meses: força e massa consolidadas' },
+  { icone: '🎯', nome: 'Mestre', min: 26, xp: 700, marco: '≈6 meses: deixa de ser novato (intermediário) — variações dominadas' },
+  { icone: '🏆', nome: 'Lenda', min: 39, xp: 1200, marco: 'Quase 1 ano de base: barra e variações avançando' },
+  { icone: '👑', nome: 'Monarca', min: 52, xp: 2000, marco: '1 ano consistente: base intermediária sólida' }
 ];
 function xpRankTreino(d) {
   return Number(rankTreino(d).atual.xp) || 0;
