@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.3-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -132,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.14.3** - **Rank de Treino sem letras:** os degraus de treino perderam as letras E/D/C/B/A/S (que já são do rank global do XP) e ficaram só com os títulos próprios — 🌱 Iniciante, 🥋 Aprendiz, 🥊 Lutador, ⚔️ Guerreiro, 🎯 Mestre, 🏆 Lenda, 👑 Monarca. O valor guardado antigo em letra é migrado automaticamente.
 - **1.14.2** - **Via de mão dupla no Rank de Treino:** cada rank carrega um bônus de XP (D:+50, C:+150, B:+350, A:+700, S:+1200, Monarca:+2000) somado ao XP total — subindo o rank sobem XP, nível e moedas; caindo, tudo cai junto. E a queda é **gradual**: semana encerrada sem bater a meta desconta 4 semanas efetivas (degrau por degrau conforme o vacilo), sem voltar à estaca zero por um erro só.
 - **1.14.1** - **Rank de Treino radical:** trocado o critério — agora vale a **sequência de semanas seguidas** batendo a meta. Semana encerrada sem bater a meta quebra a sequência, o rank volta à estaca zero e o Sistema avisa a queda. O total histórico segue só como informação no card.
 - **1.14.0** - **Rank de Treino (calistenia):** novo card no topo da aba Treinos com o rank atual (E → Monarca 👑), barra de progresso e sequência; a escala completa fica escondida e abre ao clicar no card. O rank sobe pelas semanas consistentes acumuladas (semana com a meta de treinos batida) — E:0–3, D:4, C:8, B:16, A:26, S:39, Monarca:52 — e o Sistema avisa ao subir de rank.

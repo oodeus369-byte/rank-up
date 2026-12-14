@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.2';
+const VERSAO = '1.14.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3555,12 +3555,12 @@ class RastreadorView extends ItemView {
       cardRank.setAttribute('role', 'button');
       cardRank.setAttribute('tabindex', '0');
       const corpoRank = el('div', 'rh-rank-treino-corpo');
-      corpoRank.appendChild(el('div', 'rh-rank-selo', rt.atual.letra));
+      corpoRank.appendChild(el('div', 'rh-rank-selo', rt.atual.icone));
       const infoRank = el('div', 'rh-rank-treino-info');
-      infoRank.appendChild(el('div', 'rh-rank-atual', 'Rank ' + rt.atual.letra + ' · ' + rt.atual.nome));
+      infoRank.appendChild(el('div', 'rh-rank-atual', rt.atual.icone + ' ' + rt.atual.nome));
       infoRank.appendChild(el('div', 'rh-card-sub',
         'Sequência: ' + rt.sequencia + ' seguida(s) 🔥 · ' + rt.semanas + ' semana(s) efetivas pro rank' +
-        (rt.proximo ? ' · faltam ' + rt.faltam + ' para o Rank ' + rt.proximo.letra : ' · rank máximo atingido! 👑')));
+        (rt.proximo ? ' · faltam ' + rt.faltam + ' para ' + rt.proximo.icone + ' ' + rt.proximo.nome : ' · título máximo atingido! 👑')));
       infoRank.appendChild(this.barra(rt.pct));
       infoRank.appendChild(el('div', 'rh-card-sub',
         'No histórico: ' + rt.totalConsistentes + ' semana(s) consistente(s) no total (não conta pro rank)'));
@@ -3572,16 +3572,16 @@ class RastreadorView extends ItemView {
       if (this.mostrarRanksTreino) {
         const tabRank = el('div', 'rh-rank-tabela');
         const cabRank = el('div', 'rh-rank-linha cabecalho');
-        cabRank.appendChild(el('span', 'rh-rank-letra', 'Rank'));
-        cabRank.appendChild(el('span', 'rh-rank-nome', 'Nome'));
+        cabRank.appendChild(el('span', 'rh-rank-letra', '◆'));
+        cabRank.appendChild(el('span', 'rh-rank-nome', 'Título'));
         cabRank.appendChild(el('span', 'rh-rank-sem', 'Semanas'));
         cabRank.appendChild(el('span', 'rh-rank-marco', 'Marco típico na calistenia'));
         tabRank.appendChild(cabRank);
         for (const r of RANKS_TREINO) {
-          const linhaRank = el('div', 'rh-rank-linha' + (r === rt.atual ? ' atual' : '') + (r.letra === 'B' ? ' objetivo' : ''));
-          linhaRank.appendChild(el('span', 'rh-rank-letra', r.letra));
+          const linhaRank = el('div', 'rh-rank-linha' + (r === rt.atual ? ' atual' : '') + (r.nome === 'Guerreiro' ? ' objetivo' : ''));
+          linhaRank.appendChild(el('span', 'rh-rank-letra', r.icone));
           linhaRank.appendChild(el('span', 'rh-rank-nome', r.nome));
-          linhaRank.appendChild(el('span', 'rh-rank-sem', (r.letra === 'E' ? '0–3' : r.min + ' sem.') + ' · +' + r.xp + ' XP'));
+          linhaRank.appendChild(el('span', 'rh-rank-sem', (r.nome === 'Iniciante' ? '0–3' : r.min + ' sem.') + ' · +' + r.xp + ' XP'));
           linhaRank.appendChild(el('span', 'rh-rank-marco', r.marco));
           tabRank.appendChild(linhaRank);
         }
@@ -4645,14 +4645,16 @@ function selosTreino(d) {
    vacilo só. A semana em curso só soma se já bateu a meta (ainda não pune).
    Os marcos espelham os prazos típicos de evolução na calistenia e podem ser
    ajustados (ex.: após avaliação médica). */
+/* Sem letras aqui de propósito: E/D/C/B/A/S já são o rank GLOBAL do XP.
+   O rank de treino usa só títulos próprios, com ícone, pra não confundir. */
 const RANKS_TREINO = [
-  { letra: 'E', nome: 'Iniciante', min: 0, xp: 0, marco: 'Primeiros movimentos, aprendendo a base' },
-  { letra: 'D', nome: 'Aprendiz', min: 4, xp: 50, marco: '≈1 mês: o hábito de treinar se forma' },
-  { letra: 'C', nome: 'Lutador', min: 8, xp: 150, marco: '≈2 meses: força base, primeiras flexões' },
-  { letra: 'B', nome: 'Guerreiro', min: 16, xp: 350, marco: '≈4 meses: o corpo começa a mudar visivelmente' },
-  { letra: 'A', nome: 'Mestre', min: 26, xp: 700, marco: '≈6 meses: domínio das variações principais' },
-  { letra: 'S', nome: 'Lenda', min: 39, xp: 1200, marco: '≈9 meses: barra fixa estrita, muscle-up em progresso' },
-  { letra: '👑', nome: 'Monarca', min: 52, xp: 2000, marco: '1 ano de consistência: elite da calistenia' }
+  { icone: '🌱', nome: 'Iniciante', min: 0, xp: 0, marco: 'Primeiros movimentos, aprendendo a base' },
+  { icone: '🥋', nome: 'Aprendiz', min: 4, xp: 50, marco: '≈1 mês: o hábito de treinar se forma' },
+  { icone: '🥊', nome: 'Lutador', min: 8, xp: 150, marco: '≈2 meses: força base, primeiras flexões' },
+  { icone: '⚔️', nome: 'Guerreiro', min: 16, xp: 350, marco: '≈4 meses: o corpo começa a mudar visivelmente' },
+  { icone: '🎯', nome: 'Mestre', min: 26, xp: 700, marco: '≈6 meses: domínio das variações principais' },
+  { icone: '🏆', nome: 'Lenda', min: 39, xp: 1200, marco: '≈9 meses: barra fixa estrita, muscle-up em progresso' },
+  { icone: '👑', nome: 'Monarca', min: 52, xp: 2000, marco: '1 ano de consistência: elite da calistenia' }
 ];
 function xpRankTreino(d) {
   return Number(rankTreino(d).atual.xp) || 0;
@@ -5403,21 +5405,26 @@ class RastreadorPlugin extends Plugin {
       linhas.push('MISSÃO SECRETA CONCLUÍDA — ' + ms.icone + ' ' + ms.desc + '! +25 🪙.');
       som = som || 'secreta';
     }
-    // Rank de Treino subiu? (anuncia uma vez por degrau; 1ª vez só registra)
+    // Rank de Treino subiu/caiu? (anuncia uma vez por degrau; 1ª vez só registra)
+    // Guardado por NOME (sem letras: E/D/C... são do rank global do XP).
+    // Valores antigos em letra (v1.14.0/1.14.1) são migrados na leitura.
     const rtAgora = rankTreino(d);
     const idxNovo = RANKS_TREINO.indexOf(rtAgora.atual);
-    const idxAntigo = RANKS_TREINO.findIndex(r => r.letra === g.treinoRank);
+    const nomeSalvo = ({ E: 'Iniciante', D: 'Aprendiz', C: 'Lutador', B: 'Guerreiro', A: 'Mestre', S: 'Lenda', '👑': 'Monarca' })[g.treinoRank] || g.treinoRank;
+    const idxAntigo = RANKS_TREINO.findIndex(r => r.nome === nomeSalvo);
     if (g.treinoRank === undefined || g.treinoRank === null) {
-      g.treinoRank = rtAgora.atual.letra;
+      g.treinoRank = rtAgora.atual.nome;
     } else if (idxNovo > idxAntigo) {
-      linhas.push('🏅 RANK DE TREINO SUBIU! Você é Rank ' + rtAgora.atual.letra + ' — ' + rtAgora.atual.nome +
+      linhas.push('🏅 RANK DE TREINO SUBIU! Você é ' + rtAgora.atual.icone + ' ' + rtAgora.atual.nome +
         ' (' + rtAgora.semanas + ' semanas efetivas de calistenia). Bônus de XP do rank: +' + (Number(rtAgora.atual.xp) - Number(RANKS_TREINO[idxAntigo] && RANKS_TREINO[idxAntigo].xp) || 0) + ' XP.');
       som = som || 'rankup';
-      g.treinoRank = rtAgora.atual.letra;
+      g.treinoRank = rtAgora.atual.nome;
     } else if (idxNovo >= 0 && idxNovo < idxAntigo) {
-      linhas.push('⚠️ RANK DE TREINO CAIU para ' + rtAgora.atual.letra + ' — ' + rtAgora.atual.nome +
-        '. Semana(s) sem bater a meta descontaram 4 semanas efetivas cada — o rank desce degrau por degrau conforme o vacilo. Você perdeu ' + (Number(RANKS_TREINO[idxAntigo] && RANKS_TREINO[idxAntigo].xp) - Number(rtAgora.atual.xp) || 0) + ' XP de bônus do rank.');
-      g.treinoRank = rtAgora.atual.letra;
+      linhas.push('⚠️ RANK DE TREINO CAIU para ' + rtAgora.atual.icone + ' ' + rtAgora.atual.nome +
+        '. Semana(s) sem bater a meta descontaram 4 semanas efetivas cada — o título desce degrau por degrau conforme o vacilo. Você perdeu ' + (Number(RANKS_TREINO[idxAntigo] && RANKS_TREINO[idxAntigo].xp) - Number(rtAgora.atual.xp) || 0) + ' XP de bônus do rank.');
+      g.treinoRank = rtAgora.atual.nome;
+    } else if (idxAntigo >= 0) {
+      g.treinoRank = rtAgora.atual.nome; // normaliza letra antiga -> nome, sem anunciar
     }
     // Relatório semanal (domingo)
     if (new Date().getDay() === 0 && g.anuncios.relatorio !== hoje) {
