@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.0';
+const VERSAO = '1.14.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3555,10 +3555,11 @@ class RastreadorView extends ItemView {
       const infoRank = el('div', 'rh-rank-treino-info');
       infoRank.appendChild(el('div', 'rh-rank-atual', 'Rank ' + rt.atual.letra + ' · ' + rt.atual.nome));
       infoRank.appendChild(el('div', 'rh-card-sub',
-        rt.semanas + ' semana(s) consistente(s)' +
+        rt.sequencia + ' semana(s) seguidas 🔥' +
         (rt.proximo ? ' · faltam ' + rt.faltam + ' para o Rank ' + rt.proximo.letra : ' · rank máximo atingido! 👑')));
       infoRank.appendChild(this.barra(rt.pct));
-      infoRank.appendChild(el('div', 'rh-card-sub', 'Sequência atual: ' + rt.sequencia + ' semana(s) 🔥'));
+      infoRank.appendChild(el('div', 'rh-card-sub',
+        'No histórico: ' + rt.totalConsistentes + ' semana(s) consistente(s) no total (não conta pro rank)'));
       corpoRank.appendChild(infoRank);
       cardRank.appendChild(corpoRank);
       cardRank.appendChild(el('span', 'rh-card-acesso-selo', this.mostrarRanksTreino ? '▾ recolher' : '▸ ver ranks'));
@@ -3580,7 +3581,7 @@ class RastreadorView extends ItemView {
         }
         cardRank.appendChild(tabRank);
         cardRank.appendChild(el('div', 'rh-card-sub',
-          'Semana consistente = seg–dom com ≥ ' + rt.meta + ' treinos registrados. Semana ruim não apaga o progresso — só não avança.'));
+          'Semana consistente = seg–dom com ≥ ' + rt.meta + ' treinos registrados. O rank vale pela SEQUÊNCIA: vacilou uma semana encerrada sem bater a meta, a sequência zera e o rank volta — sem acomodar.'));
       }
       const alternarRanks = () => { this.mostrarRanksTreino = !this.mostrarRanksTreino; this.refresh(); };
       cardRank.addEventListener('click', alternarRanks);
@@ -4631,10 +4632,14 @@ function selosTreino(d) {
     { icone: '👑', nome: 'MESTRE', desc: '50 treinos no total', on: total >= 50 }
   ];
 }
-/* Rank de Treino (calistenia): sobe pelas SEMANAS CONSISTENTES acumuladas
-   (semana seg–dom com pelo menos a meta semanal de treinos). Semana ruim
-   não apaga o progresso — só não avança. Os marcos espelham os prazos típicos
-   de evolução na calistenia e podem ser ajustados (ex.: após avaliação médica). */
+/* Rank de Treino (calistenia): sobe pelas SEMANAS CONSISTENTES SEGUIDAS
+   (sequência atual de semanas seg–dom batendo a meta semanal de treinos).
+   Critério radical escolhido pelo Oodeus: semana encerrada sem bater a meta
+   quebra a sequência e o rank volta à estaca zero conforme a sequência —
+   nada de acomodar com progresso acumulado. A semana em curso ainda não
+   quebra: a sequência conta a partir da última semana encerrada. Os marcos
+   espelham os prazos típicos de evolução na calistenia e podem ser ajustados
+   (ex.: após avaliação médica). */
 const RANKS_TREINO = [
   { letra: 'E', nome: 'Iniciante', min: 0, marco: 'Primeiros movimentos, aprendendo a base' },
   { letra: 'D', nome: 'Aprendiz', min: 4, marco: '≈1 mês: o hábito de treinar se forma' },
@@ -4653,7 +4658,15 @@ function rankTreino(d) {
     porSemana[seg] = (porSemana[seg] || 0) + 1;
   }
   const consistentes = new Set(Object.keys(porSemana).filter(seg => porSemana[seg] >= meta));
-  const semanas = consistentes.size;
+  const totalConsistentes = consistentes.size;
+  // Sequência atual (o critério do rank): semanas consistentes seguidas,
+  // contando a partir da semana em curso — ou da última encerrada, se a
+  // atual ainda não bateu a meta. Semana encerrada inconsistente = quebra.
+  let cursor = chaveSegunda(chaveHoje());
+  if (!consistentes.has(cursor)) cursor = deslocar(cursor, -7);
+  let sequencia = 0;
+  while (consistentes.has(cursor) && sequencia < 520) { sequencia++; cursor = deslocar(cursor, -7); }
+  const semanas = sequencia;
   let atual = RANKS_TREINO[0], proximo = null;
   for (let i = 0; i < RANKS_TREINO.length; i++) {
     if (semanas >= RANKS_TREINO[i].min) atual = RANKS_TREINO[i];
@@ -4663,11 +4676,7 @@ function rankTreino(d) {
   const pct = proximo
     ? Math.round((semanas - atual.min) / Math.max(1, proximo.min - atual.min) * 100)
     : 100;
-  let cursor = chaveSegunda(chaveHoje());
-  if (!consistentes.has(cursor)) cursor = deslocar(cursor, -7);
-  let sequencia = 0;
-  while (consistentes.has(cursor) && sequencia < 520) { sequencia++; cursor = deslocar(cursor, -7); }
-  return { atual, proximo, semanas, faltam, pct: Math.max(0, Math.min(100, pct)), sequencia, meta };
+  return { atual, proximo, semanas, totalConsistentes, faltam, pct: Math.max(0, Math.min(100, pct)), sequencia, meta };
 }
 function rankFicha(qtd) {
   if (qtd >= 50) return { letra: 'S', classe: 's' };
@@ -5384,7 +5393,9 @@ class RastreadorPlugin extends Plugin {
       som = som || 'rankup';
       g.treinoRank = rtAgora.atual.letra;
     } else if (idxNovo >= 0 && idxNovo < idxAntigo) {
-      g.treinoRank = rtAgora.atual.letra; // caiu (ex.: dados redefinidos): registra sem anunciar
+      linhas.push('⚠️ RANK DE TREINO CAIU para ' + rtAgora.atual.letra + ' — ' + rtAgora.atual.nome +
+        '. A sequência quebrou (semana sem bater a meta): de volta à estaca zero, ' + rtAgora.sequencia + ' semana(s) seguidas agora.');
+      g.treinoRank = rtAgora.atual.letra;
     }
     // Relatório semanal (domingo)
     if (new Date().getDay() === 0 && g.anuncios.relatorio !== hoje) {
