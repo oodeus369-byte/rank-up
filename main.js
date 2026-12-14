@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.7';
+const VERSAO = '1.14.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3752,42 +3752,46 @@ class RastreadorView extends ItemView {
     const biblioteca = this.cartao('E X E R C Í C I O S',
       (d.bibliotecaExercicios || []).length + ' exercícios · clique para ver detalhes e anexos');
     biblioteca.appendChild(this.botao('＋ Novo exercício', 'primario', () => this.modalNovoExercicio()));
-    const tabelaEx = el('div', 'rh-tabela rh-tabela-ex');
-    const cabEx = el('div', 'rh-linha-tabela rh-cabecalho-tabela');
-    for (const nome of ['Grupos Musculares', 'Exercício', 'Treino', 'Séries', 'Reptições', 'Peso', 'Observação', 'Mídia', 'Ações']) {
-      cabEx.appendChild(el('span', 'rh-col-ex', nome));
+    // Crônica do Jogador para a biblioteca: sem tabela espremida; observação
+    // truncada em 2 linhas (texto completo no detalhe ao clicar).
+    const listaEx = el('div', 'rh-diario-cronica');
+    if (!(d.bibliotecaExercicios || []).length) {
+      listaEx.appendChild(el('div', 'rh-card-sub', 'Nenhum exercício cadastrado ainda.'));
     }
-    tabelaEx.appendChild(cabEx);
     for (const ex of (d.bibliotecaExercicios || [])) {
-      const linha = el('div', 'rh-linha-tabela');
-      linha.appendChild(el('span', 'rh-col-ex', (ex.grupos || []).join(', ')));
-      const nome = el('span', 'rh-col-ex rh-exercicio-nome', ex.nome);
-      nome.addEventListener('click', () => new ExercicioModal(this.app, ex, this).open());
-      linha.appendChild(nome);
-      const treino = (d.treinos || []).find(t => t.id === ex.treinoId ||
-        (t.exercicios || []).some(x => x.nome === ex.nome));
-      linha.appendChild(el('span', 'rh-col-ex', treino ? treino.nome : '—'));
-      linha.appendChild(el('span', 'rh-col-ex', String(ex.series ?? '')));
-      linha.appendChild(el('span', 'rh-col-ex', String(ex.repeticoes ?? '')));
-      linha.appendChild(el('span', 'rh-col-ex', ex.peso || ''));
-      const obs = el('span', 'rh-col-ex', ex.observacao || '');
-      obs.title = ex.observacao || '';
-      linha.appendChild(obs);
-      const midia = el('span', 'rh-col-ex',
-        (ex.fotoArquivo ? '📷 ' : '') + (ex.videoArquivo ? '🎬 ' : '') +
-        (ex.videoUrl ? '🔗' : '') || '—');
-      linha.appendChild(midia);
-      const acoes = el('span', 'rh-col-ex');
+      const item = el('div', 'rh-cronica-item rh-exercicio-item');
+      item.title = 'Clique para ver detalhes e anexos de ' + ex.nome;
+      const cabEx2 = el('div', 'rh-exercicio-cab');
+      cabEx2.appendChild(el('div', 'rh-cronica-data', ex.nome));
       const excluir = this.botao('×', 'icon perigo', e => {
         e.stopPropagation();
         this.excluirExercicio(ex);
       });
       excluir.title = 'Excluir exercício da biblioteca e das fichas';
-      acoes.appendChild(excluir);
-      linha.appendChild(acoes);
-      tabelaEx.appendChild(linha);
+      cabEx2.appendChild(excluir);
+      item.appendChild(cabEx2);
+      const treino = (d.treinos || []).find(t => t.id === ex.treinoId ||
+        (t.exercicios || []).some(x => x.nome === ex.nome));
+      const metaEx = el('div', 'rh-cronica-meta');
+      for (const grupo of ex.grupos || []) metaEx.appendChild(el('span', 'rh-chip-grupo', grupo));
+      if (treino) metaEx.appendChild(el('span', 'rh-chip-exercicio', treino.nome));
+      if (ex.series !== undefined && ex.series !== null && ex.series !== '' ||
+          ex.repeticoes !== undefined && ex.repeticoes !== null && ex.repeticoes !== '') {
+        metaEx.appendChild(el('span', 'rh-chip-exercicio', String(ex.series ?? '—') + '×' + String(ex.repeticoes ?? '—')));
+      }
+      if (ex.peso) metaEx.appendChild(el('span', 'rh-chip-exercicio', '🏋️ ' + ex.peso));
+      const midiaTxt = (ex.fotoArquivo ? '📷 ' : '') + (ex.videoArquivo ? '🎬 ' : '') + (ex.videoUrl ? '🔗' : '');
+      if (midiaTxt) metaEx.appendChild(el('span', '', midiaTxt.trim()));
+      item.appendChild(metaEx);
+      if (ex.observacao) {
+        const obs = el('div', 'rh-exercicio-obs', ex.observacao);
+        obs.title = ex.observacao;
+        item.appendChild(obs);
+      }
+      item.addEventListener('click', () => new ExercicioModal(this.app, ex, this).open());
+      listaEx.appendChild(item);
     }
-    biblioteca.appendChild(tabelaEx);
+    biblioteca.appendChild(listaEx);
     this.conteudo.appendChild(biblioteca);
 
     /* Avaliação corporal */

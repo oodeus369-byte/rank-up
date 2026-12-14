@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.8]
+**Biblioteca de Exercícios vira Crônica:** mesma linguagem visual do Diário (linha do tempo com nós, rolagem interna de 560px). Cada exercício é um item com nome em destaque (dourado), botão × no canto (com `stopPropagation`, excluir segue como antes), chips de grupos musculares, treino vinculado, séries×repetições, peso e ícones de mídia; a observação longa é truncada em 2 linhas na lista (texto completo no `ExercicioModal` e no `title`). Clicar no item abre os detalhes e anexos, como antes.
+
 ## [1.14.7]
 **Diário de Tarefas: Crônica do Jogador + fim da coluna (PES) Tarefas:** a coluna herdada do Notion (sem uso) saiu da tabela — o campo `tarefa` permanece apenas no detalhe/edição do registro. A tabela virou a Crônica (protótipo B escolhido): linha vertical com nós brilhantes, cada registro um capítulo (data dourada + treino), duração e dificuldade como meta da entrada com chip colorido por dificuldade (Fácil/Moderado/Difícil), rolagem interna de 560px e rodapé CONTAGEM/SOMA. Filtros TODOS/A/B/C e o clique que abre o `RegistroModal` seguem iguais.
 
