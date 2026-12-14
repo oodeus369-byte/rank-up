@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.0]
+**Rank de Treino (calistenia):** novo card no topo da aba Treinos com selo do rank atual, barra de progresso até o próximo rank e sequência de semanas. A escala fica escondida e expande ao clicar no card (E Iniciante 0–3, D Aprendiz 4, C Lutador 8, B Guerreiro 16, A Mestre 26, S Lenda 39, 👑 Monarca 52 semanas consistentes), com o marco típico de cada degrau e a linha do Rank B destacada como objetivo. O cálculo (`rankTreino`) conta as semanas seg–dom que atingem a meta semanal de treinos já existente nos registros — critério acumulado: semana inconsistente não apaga o progresso, só não avança. Ao subir de degrau, `verificarSistema` anuncia no modal do Sistema (uma vez por rank; a primeira vez só registra o atual).
+
 ## [1.13.4]
 **Marcações do TaskForge com o Obsidian fechado:** a comparação "o que virou [x] desde a última escrita" dependia de uma base só em memória (`_tfUltimoConteudo`); na primeira sincronização após abrir o Obsidian a base não existia, a importação era pulada e o arquivo era reescrito sem as marcações — marcações feitas no TaskForge com o Obsidian fechado se perdiam. Agora a base de conclusões (`settings.taskForgeBase`) é persistida no `data.json` a cada escrita e usada na abertura; sem base persistida (upgrade), todo [x] do arquivo ainda não registrado no plugin é importado. O anti-eco segue: conclusão já presente na base não reimporta, e o reset continua pulando a importação uma vez. Com o Obsidian aberto, o watcher do vault segue sincronizando ~1s após a mudança no arquivo.
 

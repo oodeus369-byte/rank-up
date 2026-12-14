@@ -2369,6 +2369,60 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 .rh-aba-treinos .rh-grande.gold { color: var(--text-accent); }
 .rh-aba-treinos .rh-grande.ok { color: var(--text-success, #7ee0a8); }
 .rh-aba-treinos .rh-calendario-acoes .rh-botao { font-family: var(--font-monospace); letter-spacing: 0.08em; }
+/* Rank de Treino: card expansível (escala escondida até clicar) */
+.rh-rank-treino-card { cursor: pointer; }
+.rh-rank-treino-card:hover { border-color: var(--rh-accent); }
+.rh-rank-treino-corpo { display: flex; gap: 14px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.rh-rank-selo {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--rh-accent);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 28px/1 var(--font-monospace);
+  color: var(--text-normal);
+  background: linear-gradient(180deg, var(--rh-borda), transparent);
+  text-shadow: 0 0 12px var(--rh-accent);
+  animation: rh-rpg-flutua 2.6s ease-in-out infinite;
+}
+.rh-rank-treino-info { flex: 1 1 200px; min-width: 0; }
+.rh-rank-atual { font: 800 16px var(--font-monospace); letter-spacing: 0.08em; color: var(--text-normal); }
+.rh-rank-tabela { margin-top: 12px; border: 1px solid var(--rh-borda); border-radius: 8px; overflow: hidden; }
+.rh-rank-linha {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--rh-borda);
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.rh-rank-linha:last-child { border-bottom: 0; }
+.rh-rank-linha.cabecalho {
+  color: var(--rh-accent);
+  font-family: var(--font-monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10px;
+  background: linear-gradient(90deg, var(--rh-borda), transparent);
+}
+.rh-rank-linha.atual { background: var(--background-modifier-hover); box-shadow: inset 3px 0 0 var(--rh-accent); }
+.rh-rank-letra {
+  flex: 0 0 30px;
+  text-align: center;
+  font-weight: 900;
+  border: 1px solid var(--rh-accent);
+  border-radius: 4px;
+  padding: 1px 0;
+  color: var(--text-normal);
+}
+.rh-rank-nome { flex: 0 0 84px; color: var(--text-normal); }
+.rh-rank-sem { flex: 0 0 58px; color: var(--rh-accent); font-variant-numeric: tabular-nums; }
+.rh-rank-marco { flex: 1 1 160px; color: var(--text-muted); }
+.rh-rank-linha.objetivo .rh-rank-nome { color: #ffd166; }
 
 @media (prefers-reduced-motion: reduce) {
   .rh-menu-rpg,
@@ -2384,7 +2438,8 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   .rh-root .rh-barra-preenchimento,
   .rh-root .sl-barra-fill,
   .rh-aba-treinos .sl-gate-diario,
-  .rh-aba-treinos .rh-grupo-card { animation: none !important; }
+  .rh-aba-treinos .rh-grupo-card,
+  .rh-rank-selo { animation: none !important; }
 }
 
 /* ============================================================
