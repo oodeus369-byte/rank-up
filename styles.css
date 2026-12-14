@@ -2369,6 +2369,64 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
 .rh-aba-treinos .rh-grande.gold { color: var(--text-accent); }
 .rh-aba-treinos .rh-grande.ok { color: var(--text-success, #7ee0a8); }
 .rh-aba-treinos .rh-calendario-acoes .rh-botao { font-family: var(--font-monospace); letter-spacing: 0.08em; }
+/* Diário de Tarefas — Crônica do Jogador (linha do tempo) */
+.rh-diario-cronica {
+  position: relative;
+  margin: 12px 4px 0 10px;
+  padding-left: 22px;
+  border-left: 2px solid var(--rh-borda);
+  max-height: 560px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+.rh-cronica-item {
+  position: relative;
+  margin-bottom: 12px;
+  border: 1px solid var(--rh-borda);
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: rgba(3, 6, 16, 0.65);
+  cursor: pointer;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+.rh-cronica-item::before {
+  content: '';
+  position: absolute;
+  left: -28px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rh-accent);
+  box-shadow: 0 0 10px var(--rh-accent);
+}
+.rh-cronica-item:hover { border-color: var(--rh-accent); box-shadow: 0 0 14px -6px var(--rh-accent); }
+.rh-cronica-data { color: #ffd166; font: 800 12px var(--font-monospace); letter-spacing: 0.06em; }
+.rh-cronica-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.rh-chip-dificuldade { border: 1px solid; border-radius: 5px; padding: 1px 7px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
+.rh-chip-dificuldade.facil { color: #7ee0a8; border-color: rgba(126, 224, 168, 0.5); }
+.rh-chip-dificuldade.medio { color: #fbbf24; border-color: rgba(251, 191, 36, 0.5); }
+.rh-chip-dificuldade.dificil { color: #f87171; border-color: rgba(248, 113, 113, 0.55); }
+.rh-diario-rodape {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 10px;
+  letter-spacing: 0.08em;
+  font-family: var(--font-monospace);
+}
+.rh-diario-rodape b { color: var(--rh-accent); margin-right: 10px; }
 /* Rank de Treino: card expansível (escala escondida até clicar) */
 .rh-rank-treino-card { cursor: pointer; }
 .rh-rank-treino-card:hover { border-color: var(--rh-accent); }

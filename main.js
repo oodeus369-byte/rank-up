@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.6';
+const VERSAO = '1.14.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3660,29 +3660,39 @@ class RastreadorView extends ItemView {
       .concat((d.registroTreinos || []).map(r => ({ ...r, nome: '@' + r.data, tarefa: 'Fazer calistenia' })))
       .filter(r => this.filtroDiario === 'todos' || r.treino === this.filtroDiario)
       .sort((a, b) => String(b.data).localeCompare(String(a.data)));
-    const tabelaDiario = el('div', 'rh-tabela rh-tabela-diario');
-    const cabecalho = el('div', 'rh-linha-tabela rh-cabecalho-tabela');
-    for (const nome of ['Nome', 'Data', 'Treino', 'Duração (Minutos)', 'Dificuldade', '(PES) Tarefas']) {
-      cabecalho.appendChild(el('span', 'rh-col-diario', nome));
+    // Crônica do Jogador: linha do tempo vertical (protótipo B escolhido)
+    const listaDiario = el('div', 'rh-diario-cronica');
+    if (!registros.length) {
+      listaDiario.appendChild(el('div', 'rh-card-sub', 'Nenhum registro neste filtro.'));
     }
-    tabelaDiario.appendChild(cabecalho);
     for (const r of registros) {
-      const linha = el('div', 'rh-linha-tabela rh-linha-clicavel');
-      linha.title = 'Clique para abrir o registro de ' + r.data;
-      for (const valor of [r.nome || '@' + r.data, r.data, 'Treino ' + (r.treino || '—'),
-        r.duracao || '', r.dificuldade || '', r.tarefa || '—']) {
-        linha.appendChild(el('span', 'rh-col-diario', valor));
+      const item = el('div', 'rh-cronica-item rh-linha-clicavel');
+      item.title = 'Clique para abrir o registro de ' + r.data;
+      item.appendChild(el('div', 'rh-cronica-data',
+        formatar(r.data, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' — Treino ' + (r.treino || '—')));
+      const meta = el('div', 'rh-cronica-meta');
+      if (Number(r.duracao) > 0) meta.appendChild(el('span', '', '⏱ ' + r.duracao + ' min'));
+      const dif = String(r.dificuldade || '').trim();
+      if (dif) {
+        const difNorm = dif.toLowerCase();
+        const classeDif = difNorm.includes('fácil') || difNorm.includes('facil') ? ' facil'
+          : (difNorm.includes('difícil') || difNorm.includes('dificil')) ? ' dificil' : ' medio';
+        meta.appendChild(el('span', 'rh-chip-dificuldade' + classeDif, dif));
       }
-      linha.appendChild(el('span', 'rh-col-seta', '›'));
-      linha.addEventListener('click', () => new RegistroModal(this.app, r, this).open());
-      tabelaDiario.appendChild(linha);
+      meta.appendChild(el('span', '', 'clique para abrir o registro'));
+      item.appendChild(meta);
+      item.addEventListener('click', () => new RegistroModal(this.app, r, this).open());
+      listaDiario.appendChild(item);
     }
+    diario.appendChild(listaDiario);
     const soma = registros.reduce((s, r) => s + (Number(r.duracao) || 0), 0);
-    const rodapeDiario = el('div', 'rh-linha-tabela rh-cabecalho-tabela');
-    rodapeDiario.appendChild(el('span', 'rh-col-diario', 'CONTAGEM ' + registros.length));
-    rodapeDiario.appendChild(el('span', 'rh-col-diario', 'SOMA ' + soma));
-    tabelaDiario.appendChild(rodapeDiario);
-    diario.appendChild(tabelaDiario);
+    const rodapeDiario = el('div', 'rh-diario-rodape');
+    rodapeDiario.appendChild(el('span', '', 'CONTAGEM '));
+    const contagemEl = el('b', '', String(registros.length));
+    rodapeDiario.appendChild(contagemEl);
+    rodapeDiario.appendChild(el('span', '', 'SOMA '));
+    rodapeDiario.appendChild(el('b', '', soma + ' min'));
+    diario.appendChild(rodapeDiario);
     this.conteudo.appendChild(diario);
 
     /* Grupos musculares */

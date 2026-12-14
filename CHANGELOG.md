@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.7]
+**Diário de Tarefas: Crônica do Jogador + fim da coluna (PES) Tarefas:** a coluna herdada do Notion (sem uso) saiu da tabela — o campo `tarefa` permanece apenas no detalhe/edição do registro. A tabela virou a Crônica (protótipo B escolhido): linha vertical com nós brilhantes, cada registro um capítulo (data dourada + treino), duração e dificuldade como meta da entrada com chip colorido por dificuldade (Fácil/Moderado/Difícil), rolagem interna de 560px e rodapé CONTAGEM/SOMA. Filtros TODOS/A/B/C e o clique que abre o `RegistroModal` seguem iguais.
+
 ## [1.14.6]
 **Rank de Treino no balão azul:** `mensagensSistema()` (frases rotativas da faixa do Sistema) passou a incluir o estado do Rank de Treino — título atual com ícone, semanas efetivas e quanto falta para o próximo título. Os avisos de subida/queda continuam no popup do Sistema uma única vez em `verificarSistema`; o balão mostra o estado persistente em qualquer aba.
 

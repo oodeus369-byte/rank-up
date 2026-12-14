@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.6-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.7-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -132,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.14.7** - **Diário de Tarefas virou Crônica do Jogador:** coluna (PES) Tarefas removida da tabela (sem utilidade — o campo segue só no detalhe do registro) e a lista virou linha do tempo vertical com nós brilhantes, chips de dificuldade coloridos e rolagem interna. Filtros, clique pra abrir e rodapé de contagem/soma mantidos.
 - **1.14.6** - **Rank de Treino no balão azul:** a faixa de avisos do Sistema (frases rotativas no topo) agora inclui o título de treino atual, semanas efetivas e quanto falta pro próximo — além do popup do Sistema que avisa na hora da subida/queda.
 - **1.14.5** - **Marcos do Rank de Treino baseados em pesquisa:** os textos de cada título foram ajustados à evidência (inflexão neural→hipertrofia ~3–4 sem.; progresso mensurável ~8–10 sem.; intermediário ~6 meses pelo ACSM; Monarca = 1 ano de base intermediária sólida). Limiares e regra de queda gradual inalterados.
 - **1.14.4** - **Pilares só no Hoje + Rank de Treino no topo:** o Painel dos Pilares agora aparece apenas na aba Hoje (as outras abas mostram só o conteúdo delas), e o card do Rank de Treino subiu para o topo da aba Treinos, visível ao abrir.
