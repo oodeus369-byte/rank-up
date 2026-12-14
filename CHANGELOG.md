@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.2]
+**Via de mão dupla no Rank de Treino:** cada degrau carrega um bônus de XP derivado do rank atual (D +50, C +150, B +350, A +700, S +1200, 👑 +2000), somado em `xpTotal` via `xpRankTreino` — como nível e moedas (`floor(XP/10)`) derivam do XP total, subir de rank sobe tudo junto e cair de rank derruba tudo junto, sem ledger novo. A punição de vacilo ficou **gradual** (substitui a estaca zero da 1.14.1): as semanas efetivas são recalculadas do histórico — semana consistente soma 1, semana encerrada sem bater a meta desconta 4 — então o rank desce degrau por degrau conforme o vacilo (ex.: Monarca com 1–2 semanas vaciladas cai pra S, não pro E). A semana em curso não desconta enquanto não fecha. Os avisos de subida/queda mostram o ganho/perda de XP do bônus.
+
 ## [1.14.1]
 **Rank de Treino radical (correção de critério):** a pedido do Oodeus, o rank passou do acumulado para a **sequência**: vale a sequência atual de semanas seguidas batendo a meta semanal de treinos. Uma semana encerrada sem bater a meta quebra a sequência, o rank cai conforme a sequência atual (até a estaca zero) e o Sistema anuncia a queda uma vez. A semana em curso ainda não quebra (conta a partir da última encerrada). O total de semanas consistentes no histórico segue exibido no card apenas como informação.
 

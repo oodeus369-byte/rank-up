@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.1';
+const VERSAO = '1.14.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -482,6 +482,10 @@ function xpTotal(d) {
     vistasCal.add(chave);
     total += porTarefa;
   }
+  // Bônus (ou perda) do Rank de Treino: derivado do rank ATUAL pela sequência.
+  // Subiu o rank, o bônus entra; vacilou e caiu, o bônus sai junto — e como
+  // nível e moedas derivam do XP total, os dois lados mexem em tudo.
+  total += xpRankTreino(d);
   return total;
 }
 
@@ -3555,11 +3559,13 @@ class RastreadorView extends ItemView {
       const infoRank = el('div', 'rh-rank-treino-info');
       infoRank.appendChild(el('div', 'rh-rank-atual', 'Rank ' + rt.atual.letra + ' · ' + rt.atual.nome));
       infoRank.appendChild(el('div', 'rh-card-sub',
-        rt.sequencia + ' semana(s) seguidas 🔥' +
+        'Sequência: ' + rt.sequencia + ' seguida(s) 🔥 · ' + rt.semanas + ' semana(s) efetivas pro rank' +
         (rt.proximo ? ' · faltam ' + rt.faltam + ' para o Rank ' + rt.proximo.letra : ' · rank máximo atingido! 👑')));
       infoRank.appendChild(this.barra(rt.pct));
       infoRank.appendChild(el('div', 'rh-card-sub',
         'No histórico: ' + rt.totalConsistentes + ' semana(s) consistente(s) no total (não conta pro rank)'));
+      infoRank.appendChild(el('div', 'rh-card-sub',
+        '⚡ Bônus de XP deste rank: +' + rt.xpBonus + ' (entra no nível e nas moedas; caiu o rank, esse XP sai junto)'));
       corpoRank.appendChild(infoRank);
       cardRank.appendChild(corpoRank);
       cardRank.appendChild(el('span', 'rh-card-acesso-selo', this.mostrarRanksTreino ? '▾ recolher' : '▸ ver ranks'));
@@ -3575,13 +3581,13 @@ class RastreadorView extends ItemView {
           const linhaRank = el('div', 'rh-rank-linha' + (r === rt.atual ? ' atual' : '') + (r.letra === 'B' ? ' objetivo' : ''));
           linhaRank.appendChild(el('span', 'rh-rank-letra', r.letra));
           linhaRank.appendChild(el('span', 'rh-rank-nome', r.nome));
-          linhaRank.appendChild(el('span', 'rh-rank-sem', r.letra === 'E' ? '0–3' : r.min + ' sem.'));
+          linhaRank.appendChild(el('span', 'rh-rank-sem', (r.letra === 'E' ? '0–3' : r.min + ' sem.') + ' · +' + r.xp + ' XP'));
           linhaRank.appendChild(el('span', 'rh-rank-marco', r.marco));
           tabRank.appendChild(linhaRank);
         }
         cardRank.appendChild(tabRank);
         cardRank.appendChild(el('div', 'rh-card-sub',
-          'Semana consistente = seg–dom com ≥ ' + rt.meta + ' treinos registrados. O rank vale pela SEQUÊNCIA: vacilou uma semana encerrada sem bater a meta, a sequência zera e o rank volta — sem acomodar.'));
+          'Semana consistente = seg–dom com ≥ ' + rt.meta + ' treinos registrados. Cada semana consistente soma 1 às semanas efetivas; vacilou uma semana encerrada sem bater a meta, desconta 4 — o rank desce degrau por degrau conforme o vacilo, sem cair da estaca um do topo. O bônus de XP do rank entra no XP total enquanto o rank estiver ativo — caiu o rank, o bônus cai junto.'));
       }
       const alternarRanks = () => { this.mostrarRanksTreino = !this.mostrarRanksTreino; this.refresh(); };
       cardRank.addEventListener('click', alternarRanks);
@@ -4632,23 +4638,25 @@ function selosTreino(d) {
     { icone: '👑', nome: 'MESTRE', desc: '50 treinos no total', on: total >= 50 }
   ];
 }
-/* Rank de Treino (calistenia): sobe pelas SEMANAS CONSISTENTES SEGUIDAS
-   (sequência atual de semanas seg–dom batendo a meta semanal de treinos).
-   Critério radical escolhido pelo Oodeus: semana encerrada sem bater a meta
-   quebra a sequência e o rank volta à estaca zero conforme a sequência —
-   nada de acomodar com progresso acumulado. A semana em curso ainda não
-   quebra: a sequência conta a partir da última semana encerrada. Os marcos
-   espelham os prazos típicos de evolução na calistenia e podem ser ajustados
-   (ex.: após avaliação médica). */
+/* Rank de Treino (calistenia): calculado pelas SEMANAS EFETIVAS, derivadas
+   do histórico de treinos semana a semana (seg–dom): semana consistente
+   (bateu a meta) SOMA 1; semana encerrada sem bater a meta DESCONTA 4 —
+   punição gradual, degrau por degrau, sem cair da estaca um do topo por um
+   vacilo só. A semana em curso só soma se já bateu a meta (ainda não pune).
+   Os marcos espelham os prazos típicos de evolução na calistenia e podem ser
+   ajustados (ex.: após avaliação médica). */
 const RANKS_TREINO = [
-  { letra: 'E', nome: 'Iniciante', min: 0, marco: 'Primeiros movimentos, aprendendo a base' },
-  { letra: 'D', nome: 'Aprendiz', min: 4, marco: '≈1 mês: o hábito de treinar se forma' },
-  { letra: 'C', nome: 'Lutador', min: 8, marco: '≈2 meses: força base, primeiras flexões' },
-  { letra: 'B', nome: 'Guerreiro', min: 16, marco: '≈4 meses: o corpo começa a mudar visivelmente' },
-  { letra: 'A', nome: 'Mestre', min: 26, marco: '≈6 meses: domínio das variações principais' },
-  { letra: 'S', nome: 'Lenda', min: 39, marco: '≈9 meses: barra fixa estrita, muscle-up em progresso' },
-  { letra: '👑', nome: 'Monarca', min: 52, marco: '1 ano de consistência: elite da calistenia' }
+  { letra: 'E', nome: 'Iniciante', min: 0, xp: 0, marco: 'Primeiros movimentos, aprendendo a base' },
+  { letra: 'D', nome: 'Aprendiz', min: 4, xp: 50, marco: '≈1 mês: o hábito de treinar se forma' },
+  { letra: 'C', nome: 'Lutador', min: 8, xp: 150, marco: '≈2 meses: força base, primeiras flexões' },
+  { letra: 'B', nome: 'Guerreiro', min: 16, xp: 350, marco: '≈4 meses: o corpo começa a mudar visivelmente' },
+  { letra: 'A', nome: 'Mestre', min: 26, xp: 700, marco: '≈6 meses: domínio das variações principais' },
+  { letra: 'S', nome: 'Lenda', min: 39, xp: 1200, marco: '≈9 meses: barra fixa estrita, muscle-up em progresso' },
+  { letra: '👑', nome: 'Monarca', min: 52, xp: 2000, marco: '1 ano de consistência: elite da calistenia' }
 ];
+function xpRankTreino(d) {
+  return Number(rankTreino(d).atual.xp) || 0;
+}
 function rankTreino(d) {
   const meta = Math.max(1, Math.min(31, Number(d.settings && d.settings.metaTreinosSemana) || 3));
   const porSemana = {};
@@ -4659,14 +4667,28 @@ function rankTreino(d) {
   }
   const consistentes = new Set(Object.keys(porSemana).filter(seg => porSemana[seg] >= meta));
   const totalConsistentes = consistentes.size;
-  // Sequência atual (o critério do rank): semanas consistentes seguidas,
-  // contando a partir da semana em curso — ou da última encerrada, se a
-  // atual ainda não bateu a meta. Semana encerrada inconsistente = quebra.
+  // Sequência atual (informativa): semanas consistentes seguidas, contando
+  // a partir da semana em curso — ou da última encerrada, se a atual ainda
+  // não bateu a meta.
   let cursor = chaveSegunda(chaveHoje());
   if (!consistentes.has(cursor)) cursor = deslocar(cursor, -7);
   let sequencia = 0;
   while (consistentes.has(cursor) && sequencia < 520) { sequencia++; cursor = deslocar(cursor, -7); }
-  const semanas = sequencia;
+  // Semanas efetivas pro rank: replay do histórico, semana a semana.
+  // Consistente soma 1; encerrada sem bater a meta desconta 4 (gradual:
+  // desce degrau por degrau conforme o vacilo, sem zerar de uma vez).
+  let semanas = 0;
+  const segs = Object.keys(porSemana).sort();
+  if (segs.length) {
+    const segAtual = chaveSegunda(chaveHoje());
+    let seg = segs[0];
+    let guarda = 0;
+    while (seg <= segAtual && guarda++ < 1040) {
+      if (consistentes.has(seg)) semanas += 1;
+      else if (seg !== segAtual) semanas = Math.max(0, semanas - 4);
+      seg = deslocar(seg, 7);
+    }
+  }
   let atual = RANKS_TREINO[0], proximo = null;
   for (let i = 0; i < RANKS_TREINO.length; i++) {
     if (semanas >= RANKS_TREINO[i].min) atual = RANKS_TREINO[i];
@@ -4676,7 +4698,7 @@ function rankTreino(d) {
   const pct = proximo
     ? Math.round((semanas - atual.min) / Math.max(1, proximo.min - atual.min) * 100)
     : 100;
-  return { atual, proximo, semanas, totalConsistentes, faltam, pct: Math.max(0, Math.min(100, pct)), sequencia, meta };
+  return { atual, proximo, semanas, totalConsistentes, faltam, pct: Math.max(0, Math.min(100, pct)), sequencia, meta, xpBonus: Number(atual.xp) || 0 };
 }
 function rankFicha(qtd) {
   if (qtd >= 50) return { letra: 'S', classe: 's' };
@@ -5389,12 +5411,12 @@ class RastreadorPlugin extends Plugin {
       g.treinoRank = rtAgora.atual.letra;
     } else if (idxNovo > idxAntigo) {
       linhas.push('🏅 RANK DE TREINO SUBIU! Você é Rank ' + rtAgora.atual.letra + ' — ' + rtAgora.atual.nome +
-        ' (' + rtAgora.semanas + ' semanas consistentes de calistenia).');
+        ' (' + rtAgora.semanas + ' semanas efetivas de calistenia). Bônus de XP do rank: +' + (Number(rtAgora.atual.xp) - Number(RANKS_TREINO[idxAntigo] && RANKS_TREINO[idxAntigo].xp) || 0) + ' XP.');
       som = som || 'rankup';
       g.treinoRank = rtAgora.atual.letra;
     } else if (idxNovo >= 0 && idxNovo < idxAntigo) {
       linhas.push('⚠️ RANK DE TREINO CAIU para ' + rtAgora.atual.letra + ' — ' + rtAgora.atual.nome +
-        '. A sequência quebrou (semana sem bater a meta): de volta à estaca zero, ' + rtAgora.sequencia + ' semana(s) seguidas agora.');
+        '. Semana(s) sem bater a meta descontaram 4 semanas efetivas cada — o rank desce degrau por degrau conforme o vacilo. Você perdeu ' + (Number(RANKS_TREINO[idxAntigo] && RANKS_TREINO[idxAntigo].xp) - Number(rtAgora.atual.xp) || 0) + ' XP de bônus do rank.');
       g.treinoRank = rtAgora.atual.letra;
     }
     // Relatório semanal (domingo)
