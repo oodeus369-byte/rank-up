@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.5';
+const VERSAO = '1.14.6';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2574,6 +2574,9 @@ class RastreadorView extends ItemView {
     if (dano > 0 && restante > 0) msgs.push('Chefão ' + chef.nome + ' com ' + restante + ' HP restante. Continue atacando.');
     else if (dano > 0) msgs.push('Chefão ' + chef.nome + ' derrotado esta semana. XP extra liberado!');
     msgs.push(rank.nome + ' · Nível ' + prog.nivel + '. Faltam ' + Math.max(0, prog.proximo - prog.atual) + ' XP para o próximo nível.');
+    const rtMsg = rankTreino(d);
+    msgs.push('Treino: ' + rtMsg.atual.icone + ' ' + rtMsg.atual.nome + ' · ' + rtMsg.semanas + ' semana(s) efetivas' +
+      (rtMsg.proximo ? ' — faltam ' + rtMsg.faltam + ' para ' + rtMsg.proximo.icone + ' ' + rtMsg.proximo.nome + '.' : ' — título máximo de treino! 👑'));
     const concluidasHoje = (d.tarefasCalendario || []).filter(t => t.concluida && String(t.data).slice(0, 10) === hoje).length;
     if (concluidasHoje) msgs.push(concluidasHoje + ' tarefa(s) do calendário concluída(s) hoje — XP contabilizado.');
     msgs.push('Você tem ' + d.habitos.length + ' hábitos sob responsabilidade. Cada um conta.');
