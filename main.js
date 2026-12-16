@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.8';
+const VERSAO = '1.14.9';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -2868,7 +2868,7 @@ class RastreadorView extends ItemView {
       pctChef, 'chefao', 'ABRIR CHEFÃO'));
     grade.appendChild(this.cartaoResumo('🏅', 'MISSÃO SECRETA',
       [msFeita ? 'CONCLUÍDA +25 🪙' : ms.desc, msFeita ? 'Recompensa resgatada' : 'Abra a missão'],
-      msFeita ? 100 : 10, 'secreta', 'ABRIR MISSÃO'));
+      msFeita ? 100 : 0, 'secreta', 'ABRIR MISSÃO'));
     this.conteudo.appendChild(grade);
   }
   renderHoje() {

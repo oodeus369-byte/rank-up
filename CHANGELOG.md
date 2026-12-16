@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.9]
+**Barra da Missão Secreta zerada até concluir:** o card resumido da aba Hoje usava `msFeita ? 100 : 10`, exibindo 10% de progresso com a missão pendente. Corrigido para `msFeita ? 100 : 0` — missão secreta é binária (concluída ou não), sem progresso parcial.
+
 ## [1.14.8]
 **Biblioteca de Exercícios vira Crônica:** mesma linguagem visual do Diário (linha do tempo com nós, rolagem interna de 560px). Cada exercício é um item com nome em destaque (dourado), botão × no canto (com `stopPropagation`, excluir segue como antes), chips de grupos musculares, treino vinculado, séries×repetições, peso e ícones de mídia; a observação longa é truncada em 2 linhas na lista (texto completo no `ExercicioModal` e no `title`). Clicar no item abre os detalhes e anexos, como antes.
 
