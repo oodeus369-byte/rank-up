@@ -2454,6 +2454,9 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Modal de confirmação (substitui window.confirm) */
+.rh-confirm-texto { color: var(--text-muted); line-height: 1.5; }
+.rh-confirm-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 /* Rank de Treino: card expansível (escala escondida até clicar) */
 .rh-rank-treino-card { cursor: pointer; }
 .rh-rank-treino-card:hover { border-color: var(--rh-accent); }

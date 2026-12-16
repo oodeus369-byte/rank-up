@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.9';
+const VERSAO = '1.14.10';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -757,6 +757,32 @@ class RhModal extends Modal {
   }
 }
 
+/* ---------- Modal: confirmação (substitui window.confirm, pouco confiável no mobile) ---------- */
+class ConfirmModal extends RhModal {
+  constructor(app, texto, onConfirm, titulo) {
+    super(app);
+    this.texto = texto;
+    this.onConfirm = onConfirm;
+    this.tituloModal = titulo || 'Confirmar ação';
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.createEl('h2', { text: this.tituloModal });
+    contentEl.createEl('p', { cls: 'rh-confirm-texto', text: this.texto });
+    const linha = contentEl.createDiv({ cls: 'rh-confirm-acoes' });
+    const cancelar = el('button', 'rh-botao', 'Cancelar');
+    cancelar.addEventListener('click', () => this.close());
+    const confirmar = el('button', 'rh-botao primario', 'Confirmar');
+    confirmar.addEventListener('click', async () => {
+      this.close();
+      if (this.onConfirm) await this.onConfirm();
+    });
+    linha.appendChild(cancelar);
+    linha.appendChild(confirmar);
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 /* ---------- Modal: Loja do Sistema ---------- */
 
 class LojaModal extends RhModal {
@@ -799,12 +825,13 @@ class LojaModal extends RhModal {
       const btn = linha.createEl('button', { cls: 'sl-botao' + (pode ? '' : ' desligado'), text: pode ? 'RESGATAR' : 'SALDO INSUFICIENTE' });
       if (!pode) btn.disabled = true;
       else btn.addEventListener('click', () => {
-        if (!confirm('Resgatar "' + item.nome + '" por 🪙 ' + item.preco + '?')) return;
-        g.moedasGastas = (Number(g.moedasGastas) || 0) + item.preco;
-        this.view.plugin.salvar();
-        tocarSom('compra');
-        new SistemaModal(this.app, ['COMPRA CONFIRMADA — ' + item.nome + ' (−' + item.preco + ' 🪙). Bom jogo!']).open();
-        this.desenhar();
+        new ConfirmModal(this.app, 'Resgatar "' + item.nome + '" por 🪙 ' + item.preco + '?', () => {
+          g.moedasGastas = (Number(g.moedasGastas) || 0) + item.preco;
+          this.view.plugin.salvar();
+          tocarSom('compra');
+          new SistemaModal(this.app, ['COMPRA CONFIRMADA — ' + item.nome + ' (−' + item.preco + ' 🪙). Bom jogo!']).open();
+          this.desenhar();
+        }, 'Resgatar item').open();
       });
       const apagar = linha.createEl('button', { cls: 'sl-loja-apagar', text: '✖' });
       apagar.title = 'Remover da loja';
@@ -1623,13 +1650,14 @@ class HabitoModal extends RhModal {
         this.view.modalHabito(h);
       }))
       .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
-        if (!confirm('Excluir o hábito "' + h.nome + '"?')) return;
-        const dd = this.view.plugin.dados;
-        dd.habitos = dd.habitos.filter(x => x.id !== h.id);
-        dd.tarefas = dd.tarefas.filter(t => t.habitoId !== h.id);
-        this.view.plugin.salvar();
-        this.close();
-        this.view.refresh();
+        new ConfirmModal(this.app, 'Excluir o hábito "' + h.nome + '"?', () => {
+          const dd = this.view.plugin.dados;
+          dd.habitos = dd.habitos.filter(x => x.id !== h.id);
+          dd.tarefas = dd.tarefas.filter(t => t.habitoId !== h.id);
+          this.view.plugin.salvar();
+          this.close();
+          this.view.refresh();
+        }, 'Excluir hábito').open();
       }))
       .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
   }
@@ -1771,7 +1799,7 @@ class MetaModal extends RhModal {
         this.close();
       }))
       .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
-        if (confirm('Excluir a meta "' + meta.nome + '"?')) {
+        new ConfirmModal(this.app, 'Excluir a meta "' + meta.nome + '"?', () => {
           const dd = this.view.plugin.dados;
           dd.metas = dd.metas.filter(x => x.id !== meta.id);
           for (const p of dd.projetos) p.metaIds = (p.metaIds || []).filter(id => id !== meta.id);
@@ -1779,7 +1807,8 @@ class MetaModal extends RhModal {
           for (const p of dd.pilares) p.metaIds = (p.metaIds || []).filter(id => id !== meta.id);
           this.view.plugin.salvar();
           this.close();
-        }
+          this.view.refresh();
+        }, 'Excluir meta').open();
       }))
       .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
   }
@@ -2126,11 +2155,13 @@ class RegistroModal extends RhModal {
         this.close();
       }))
       .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
-        if (!confirm('Excluir o registro de ' + data + '?')) return;
-        this.view.plugin.dados.diarioTreinos = (d.diarioTreinos || []).filter(x => x.id !== r.id);
-        this.view.plugin.dados.registroTreinos = (d.registroTreinos || []).filter(x => x.id !== r.id);
-        this.view.plugin.salvar();
-        this.close();
+        new ConfirmModal(this.app, 'Excluir o registro de ' + data + '?', () => {
+          this.view.plugin.dados.diarioTreinos = (d.diarioTreinos || []).filter(x => x.id !== r.id);
+          this.view.plugin.dados.registroTreinos = (d.registroTreinos || []).filter(x => x.id !== r.id);
+          this.view.plugin.salvar();
+          this.close();
+          this.view.refresh();
+        }, 'Excluir registro').open();
       }))
       .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
   }
@@ -2236,11 +2267,14 @@ class AvaliacaoModal extends RhModal {
         this.view.modalAvaliacao(a);
       }))
       .addButton(b => b.setButtonText('Excluir').setWarning().onClick(() => {
-        if (!confirm('Excluir a avaliação de ' + a.data + '?')) return;
-        this.view.plugin.dados.avaliacoes = (this.view.plugin.dados.avaliacoes || [])
-          .filter(x => x.id !== a.id);
-        this.view.plugin.salvar();
-        this.close();
+        new ConfirmModal(this.app, 'Excluir a avaliação de ' + a.data + '?', () => {
+          // por referência: avaliações antigas sem id não apagam as vizinhas
+          this.view.plugin.dados.avaliacoes = (this.view.plugin.dados.avaliacoes || [])
+            .filter(x => x !== a);
+          this.view.plugin.salvar();
+          this.close();
+          this.view.refresh();
+        }, 'Excluir avaliação').open();
       }))
       .addButton(b => b.setButtonText('Fechar').onClick(() => this.close()));
   }
@@ -3166,11 +3200,11 @@ class RastreadorView extends ItemView {
       const acoes = el('span', 'rh-col-acoes');
       acoes.appendChild(this.botao('✎', 'icon', () => this.modalHabito(h)));
       acoes.appendChild(this.botao('×', 'icon perigo', () => {
-        if (confirm('Excluir o hábito "' + h.nome + '"? Os registros diários serão mantidos.')) {
+        new ConfirmModal(this.app, 'Excluir o hábito "' + h.nome + '"? Os registros diários serão mantidos.', () => {
           d.habitos = d.habitos.filter(x => x.id !== h.id);
           d.tarefas = d.tarefas.filter(t => t.habitoId !== h.id);
           this.salvar();
-        }
+        }, 'Excluir hábito').open();
       }));
       linha.appendChild(acoes);
       tabela.appendChild(linha);
@@ -3316,13 +3350,13 @@ class RastreadorView extends ItemView {
         }));
         acoes.appendChild(this.botao('×', 'icon perigo', e => {
           e.stopPropagation();
-          if (confirm('Excluir a meta "' + meta.nome + '"?')) {
+          new ConfirmModal(this.app, 'Excluir a meta "' + meta.nome + '"?', () => {
             d.metas = d.metas.filter(x => x.id !== meta.id);
             for (const p of d.projetos) p.metaIds = (p.metaIds || []).filter(id => id !== meta.id);
             for (const t of d.tarefas) t.metaIds = (t.metaIds || []).filter(id => id !== meta.id);
             for (const p of d.pilares) p.metaIds = (p.metaIds || []).filter(id => id !== meta.id);
             this.salvar();
-          }
+          }, 'Excluir meta').open();
         }));
         rodape.appendChild(acoes);
         m.appendChild(rodape);
@@ -3418,12 +3452,12 @@ class RastreadorView extends ItemView {
       }));
       rodape.appendChild(this.botao('×', 'icon perigo', e => {
         e.stopPropagation();
-        if (confirm('Excluir o projeto "' + p.nome + '"?')) {
+        new ConfirmModal(this.app, 'Excluir o projeto "' + p.nome + '"?', () => {
           d.projetos = d.projetos.filter(x => x.id !== p.id);
           for (const m of d.metas) if (m.projetoId === p.id) m.projetoId = '';
           for (const pil of d.pilares) pil.projetoIds = (pil.projetoIds || []).filter(id => id !== p.id);
           this.salvar();
-        }
+        }, 'Excluir projeto').open();
       }));
       c.appendChild(rodape);
       grade.appendChild(c);
@@ -3499,12 +3533,13 @@ class RastreadorView extends ItemView {
     const acoesPilar = this.cartao('Gerenciar pilar');
     acoesPilar.appendChild(this.botao('✎ Editar pilar', '', () => new PilarModal(this.app, pilar, this).open()));
     acoesPilar.appendChild(this.botao('Excluir pilar', 'perigo', () => {
-      if (!confirm('Excluir o pilar "' + pilar.nome + '"? Projetos e hábitos não serão apagados.')) return;
-      const dd = this.plugin.dados;
-      dd.pilares = dd.pilares.filter(x => x.id !== pilar.id);
-      this.pilarAberto = null;
-      this.plugin.salvar();
-      this.refresh();
+      new ConfirmModal(this.app, 'Excluir o pilar "' + pilar.nome + '"? Projetos e hábitos não serão apagados.', () => {
+        const dd = this.plugin.dados;
+        dd.pilares = dd.pilares.filter(x => x.id !== pilar.id);
+        this.pilarAberto = null;
+        this.plugin.salvar();
+        this.refresh();
+      }, 'Excluir pilar').open();
     }));
     this.conteudo.appendChild(acoesPilar);
   }
@@ -3880,14 +3915,15 @@ class RastreadorView extends ItemView {
     }).open();
   }
   excluirExercicio(ex) {
-    const d = this.dados();
-    if (!confirm('Excluir o exercício "' + (ex.nome || '—') + '" da biblioteca e das fichas de treino?')) return;
-    d.bibliotecaExercicios = (d.bibliotecaExercicios || []).filter(x => x.id !== ex.id && x.nome !== ex.nome);
-    for (const t of (d.treinos || [])) {
-      t.exercicios = (t.exercicios || []).filter(x => x.nome !== ex.nome);
-    }
-    this.salvar();
-    this.refresh();
+    new ConfirmModal(this.app, 'Excluir o exercício "' + (ex.nome || '—') + '" da biblioteca e das fichas de treino?', () => {
+      const d = this.dados();
+      d.bibliotecaExercicios = (d.bibliotecaExercicios || []).filter(x => x !== ex && x.id !== ex.id && x.nome !== ex.nome);
+      for (const t of (d.treinos || [])) {
+        t.exercicios = (t.exercicios || []).filter(x => x.nome !== ex.nome);
+      }
+      this.salvar();
+      this.refresh();
+    }, 'Excluir exercício').open();
   }
   modalNovoExercicio() {
     this.modalEditarExercicio(null);
@@ -4306,18 +4342,18 @@ class RastreadorView extends ItemView {
     dadosCard.appendChild(this.botao('⬇ Exportar JSON', '', () => this.plugin.exportarJSON()));
     dadosCard.appendChild(this.botao('⬆ Importar JSON', '', () => this.plugin.importarJSON()));
     dadosCard.appendChild(this.botao('📝 Exportar nota de hoje', '', () => this.plugin.exportarNota(chaveHoje())));
-    dadosCard.appendChild(this.botao('⟲ Redefinir dados originais', 'perigo', async () => {
-      if (confirm('Isso apaga todos os registros e volta aos dados do Notion. Criar backup antes? (OK = sim / Cancelar = aborta)')) {
-        await this.plugin.criarBackup('antes-reset');
-      } else return;
-      if (confirm('Confirma REDEFINIR todos os dados?')) {
-        this.plugin.dados = dadosPadrao();
-        // Não deixa o arquivo antigo do TaskForge reimportar as marcações:
-        // o reset deve valer, e o arquivo é reescrito do zero com os dados novos.
-        this.plugin._tfPularImportacao = true;
-        await this.salvar();
-        this.refresh();
-      }
+    dadosCard.appendChild(this.botao('⟲ Redefinir dados originais', 'perigo', () => {
+      new ConfirmModal(this.app,
+        'Isso apaga todos os registros e volta aos dados do Notion. Um backup completo será criado antes — dá pra restaurar a partir dele. Redefinir mesmo?',
+        async () => {
+          await this.plugin.criarBackup('antes-reset');
+          this.plugin.dados = dadosPadrao();
+          // Não deixa o arquivo antigo do TaskForge reimportar as marcações:
+          // o reset deve valer, e o arquivo é reescrito do zero com os dados novos.
+          this.plugin._tfPularImportacao = true;
+          await this.salvar();
+          this.refresh();
+        }, 'Redefinir dados originais').open();
     }));
     const auto = el('label', 'rh-check-linha');
     const cb = el('input');
@@ -4880,6 +4916,14 @@ class RastreadorPlugin extends Plugin {
 
   migrar() {
     const d = this.dados;
+    // Guardas de tipo (dados importados/antigos quebrados não derrubam o load)
+    if (!d.settings || typeof d.settings !== 'object' || Array.isArray(d.settings)) d.settings = {};
+    for (const chaveArr of ['habitos', 'tarefas', 'metas', 'projetos', 'pilares', 'treinos', 'bibliotecaExercicios', 'gruposMusculares', 'diarioTreinos', 'registroTreinos', 'avaliacoes']) {
+      if (!Array.isArray(d[chaveArr])) d[chaveArr] = [];
+    }
+    if (!d.registroDiario || typeof d.registroDiario !== 'object' || Array.isArray(d.registroDiario)) d.registroDiario = {};
+    // Avaliações antigas sem id: atribui para a exclusão por id ser segura
+    for (const av of d.avaliacoes) { if (av && !av.id) av.id = uid('av'); }
     if (!d.gamificacao) d.gamificacao = {};
     if (!d.gamificacao.atributos) d.gamificacao.atributos = {};
     if (!Array.isArray(d.gamificacao.titulos)) d.gamificacao.titulos = [];
@@ -5569,8 +5613,17 @@ class RastreadorPlugin extends Plugin {
       try {
         const texto = await arquivo.text();
         const obj = JSON.parse(texto);
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('o arquivo não é um objeto de dados do RANK UP');
+        const novos = mesclar(dadosPadrao(), obj);
+        for (const chaveArr of ['habitos', 'tarefas', 'metas', 'projetos', 'pilares', 'treinos', 'bibliotecaExercicios', 'registroTreinos', 'avaliacoes']) {
+          if (!Array.isArray(novos[chaveArr])) throw new Error('campo "' + chaveArr + '" inválido');
+        }
+        if (!novos.registroDiario || typeof novos.registroDiario !== 'object' || Array.isArray(novos.registroDiario)) {
+          throw new Error('campo "registroDiario" inválido');
+        }
         await this.criarBackup('antes-importar', true);
-        this.dados = mesclar(dadosPadrao(), obj);
+        this.dados = novos;
+        this.migrar();
         await this.salvar();
         notificar('JSON importado com sucesso');
       } catch (e) {

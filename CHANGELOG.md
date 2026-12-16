@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.10]
+**Auditoria completa com correções:** (1) os 12 usos de `window.confirm` (excluir hábito/meta/projeto/pilar/exercício/registro/avaliação, resgatar item da loja e redefinir dados — pouco confiáveis no webview mobile) foram substituídos pelo `ConfirmModal` (herda de `RhModal`, segue o tema, com Cancelar/Confirmar); o reset agora é um passo só, com backup automático sempre criado antes. (2) `importarJSON` valida a forma do objeto e os campos-array antes de substituir os dados (arquivo inválido é rejeitado sem trocar nada) e roda `migrar()` depois. (3) `migrar()` ganhou guardas de tipo para settings/arrays/`registroDiario` (dados antigos ou importados quebrados não derrubam mais o carregamento) e atribui ids a avaliações legadas sem id; a exclusão de avaliação passou a filtrar por referência (`x !== a`), então apagar uma avaliação antiga não apaga as vizinhas sem id. Nova suíte `teste-auditoria.js`; total de 29 suítes verdes.
+
 ## [1.14.9]
 **Barra da Missão Secreta zerada até concluir:** o card resumido da aba Hoje usava `msFeita ? 100 : 10`, exibindo 10% de progresso com a missão pendente. Corrigido para `msFeita ? 100 : 0` — missão secreta é binária (concluída ou não), sem progresso parcial.
 
