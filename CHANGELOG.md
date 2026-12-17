@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.15.1]
+**Botões de capa visíveis (correção da 1.15.0):** na 1.15.0 os botões de capa foram colocados no `PilarModal` de fundo, mas o `FormModal` abria por cima e cobria tudo — nem criar nem editar mostravam os botões. O `PilarModal` foi reescrito como modal único (mesmo padrão das avaliações): título, prévia da capa, seção "Capa do pilar (imagem ou GIF animado)" com anexar/remover, campos nome/descrição/ícone/cor gravando direto no objeto e Salvar/Cancelar. Ao criar, um pilar provisório existe durante o formulário para a capa poder ser anexada de imediato; cancelar sem salvar (e sem capa) remove o provisório, sem deixar pilar órfão. Anexar recarrega o modal com a nova prévia.
+
 ## [1.15.0]
 **Capa por pilar (imagem ou GIF animado):** `PilarModal` passou a ser um modal completo (como os detalhes de meta/projeto): mostra a capa atual quando existe, botões "📷 Anexar/trocar capa (imagem/GIF)" e "⊘ Remover capa", e mantém os campos nome/descrição/ícone/cor. Anexos usam `anexarArquivo('foto', pilar, 'capa')` — o `accept` agora inclui explicitamente `.gif,.webp,.avif,.svg` além de `image/*`, e GIFs animados tocam normalmente no `<img>`. A capa é exibida fixa no topo do card do pilar no banner da aba Hoje (`.rh-banner-pilar-capa`, 72px, `object-fit: cover`) e no detalhe do pilar via `colarCapa`. Pilares novos nascem com `capa: ''` e recebem a capa ao editar (mesmo fluxo de metas/projetos); a migração não precisa de mudança porque `capa` é lida com guarda.
 

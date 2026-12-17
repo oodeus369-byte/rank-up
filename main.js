@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.15.0';
+const VERSAO = '1.15.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1599,48 +1599,69 @@ class PilarModal extends RhModal {
     const { contentEl } = this;
     contentEl.empty();
     const d = this.view.plugin.dados;
-    const p = this.pilar;
-    contentEl.createEl('h2', { text: p ? 'Editar pilar' : 'Novo pilar' });
-    if (p && p.capa) {
+    // Pilar novo: objeto provisório criado já, para a capa (imagem/GIF) poder
+    // ser anexada na mesma tela. Cancelar sem salvar remove o provisório.
+    let p = this.pilar;
+    let temporario = null;
+    if (!p) {
+      temporario = {
+        id: uid('pilar'), nome: '', descricao: '',
+        icone: '⭐', cor: '#4fc3f7', metaIds: [], projetoIds: [], capa: ''
+      };
+      p = temporario;
+      d.pilares.push(p);
+    }
+    let salvou = false;
+    contentEl.createEl('h2', { text: this.pilar ? 'Editar pilar' : 'Novo pilar' });
+    if (p.capa) {
       const imgCapa = contentEl.createEl('img', { cls: 'rh-detalhe-capa' });
       imgCapa.src = this.view.plugin.recursoMidia(p.capa, 'foto');
       imgCapa.alt = 'Capa do pilar ' + (p.nome || '');
-    } else {
-      contentEl.createEl('p', { cls: 'rh-card-sub', text: p ? 'Sem capa. Use "📷 Anexar capa" para adicionar (imagem ou GIF animado).' : 'Salve o pilar primeiro; depois abra Editar para anexar a capa (imagem ou GIF animado).' });
     }
-    if (p) {
-      const acoesCapa = contentEl.createDiv({ cls: 'rh-calendario-acoes' });
-      const btnCapa = el('button', 'rh-botao', '📷 Anexar/trocar capa (imagem/GIF)');
-      btnCapa.addEventListener('click', () => {
-        this.view.plugin.anexarArquivo('foto', p, 'capa', () => this.onOpen());
-      });
-      acoesCapa.appendChild(btnCapa);
-      const btnRemover = el('button', 'rh-botao', '⊘ Remover capa');
-      btnRemover.disabled = !p.capa;
-      btnRemover.addEventListener('click', async () => {
-        p.capa = '';
-        await this.view.plugin.salvar();
-        this.onOpen();
-      });
-      acoesCapa.appendChild(btnRemover);
-    }
-    const campos = [
-      { key: 'nome', label: 'Nome', value: p?.nome || '' },
-      { key: 'descricao', label: 'Descrição', value: p?.descricao || '' },
-      { key: 'icone', label: 'Ícone (emoji)', value: p?.icone || '⭐' },
-      { key: 'cor', label: 'Cor (ex.: #4fc3f7)', value: p?.cor || '#4fc3f7' }
-    ];
-    new FormModal(this.app, p ? 'Editar pilar' : 'Novo pilar', campos, async v => {
-      const dados = this.view.plugin.dados;
-      if (p) Object.assign(p, { nome: v.nome, descricao: v.descricao, icone: v.icone, cor: v.cor });
-      else dados.pilares.push({
-        id: uid('pilar'), nome: v.nome, descricao: v.descricao || '',
-        icone: v.icone || '⭐', cor: v.cor || '#4fc3f7', metaIds: [], projetoIds: [], capa: ''
-      });
+    contentEl.createEl('h3', { text: 'Capa do pilar (imagem ou GIF animado)' });
+    const acoesCapa = contentEl.createDiv({ cls: 'rh-calendario-acoes' });
+    const btnCapa = el('button', 'rh-botao primario', '📷 Anexar/trocar capa (imagem/GIF)');
+    btnCapa.addEventListener('click', () => {
+      this.view.plugin.anexarArquivo('foto', p, 'capa', () => this.onOpen());
+    });
+    acoesCapa.appendChild(btnCapa);
+    const btnRemover = el('button', 'rh-botao', '⊘ Remover capa');
+    btnRemover.disabled = !p.capa;
+    btnRemover.addEventListener('click', async () => {
+      p.capa = '';
       await this.view.plugin.salvar();
-      this.view.refresh();
-    }).open();
-    this.close();
+      this.onOpen();
+    });
+    acoesCapa.appendChild(btnRemover);
+    const campos = [
+      { key: 'nome', label: 'Nome', value: p.nome || '' },
+      { key: 'descricao', label: 'Descrição', value: p.descricao || '' },
+      { key: 'icone', label: 'Ícone (emoji)', value: p.icone || '⭐' },
+      { key: 'cor', label: 'Cor (ex.: #4fc3f7)', value: p.cor || '#4fc3f7' }
+    ];
+    for (const campo of campos) {
+      const s = new Setting(contentEl).setName(campo.label);
+      s.addText(text => {
+        text.setValue(String(campo.value ?? ''));
+        text.onChange(v => { p[campo.key] = v; });
+      });
+    }
+    new Setting(contentEl)
+      .addButton(b => b.setButtonText('Salvar').setCta().onClick(async () => {
+        salvou = true;
+        if (!p.capa) p.capa = '';
+        await this.view.plugin.salvar();
+        this.close();
+        this.view.refresh();
+      }))
+      .addButton(b => b.setButtonText('Cancelar').onClick(() => {
+        // Cancelar um pilar novo sem capa: remove o provisório (não fica órfão)
+        if (temporario && !salvou && !temporario.capa) {
+          const idx = d.pilares.indexOf(temporario);
+          if (idx >= 0) d.pilares.splice(idx, 1);
+        }
+        this.close();
+      }));
   }
   onClose() { this.contentEl.empty(); }
 }
