@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.11';
+const VERSAO = '1.15.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1601,6 +1601,29 @@ class PilarModal extends RhModal {
     const d = this.view.plugin.dados;
     const p = this.pilar;
     contentEl.createEl('h2', { text: p ? 'Editar pilar' : 'Novo pilar' });
+    if (p && p.capa) {
+      const imgCapa = contentEl.createEl('img', { cls: 'rh-detalhe-capa' });
+      imgCapa.src = this.view.plugin.recursoMidia(p.capa, 'foto');
+      imgCapa.alt = 'Capa do pilar ' + (p.nome || '');
+    } else {
+      contentEl.createEl('p', { cls: 'rh-card-sub', text: p ? 'Sem capa. Use "📷 Anexar capa" para adicionar (imagem ou GIF animado).' : 'Salve o pilar primeiro; depois abra Editar para anexar a capa (imagem ou GIF animado).' });
+    }
+    if (p) {
+      const acoesCapa = contentEl.createDiv({ cls: 'rh-calendario-acoes' });
+      const btnCapa = el('button', 'rh-botao', '📷 Anexar/trocar capa (imagem/GIF)');
+      btnCapa.addEventListener('click', () => {
+        this.view.plugin.anexarArquivo('foto', p, 'capa', () => this.onOpen());
+      });
+      acoesCapa.appendChild(btnCapa);
+      const btnRemover = el('button', 'rh-botao', '⊘ Remover capa');
+      btnRemover.disabled = !p.capa;
+      btnRemover.addEventListener('click', async () => {
+        p.capa = '';
+        await this.view.plugin.salvar();
+        this.onOpen();
+      });
+      acoesCapa.appendChild(btnRemover);
+    }
     const campos = [
       { key: 'nome', label: 'Nome', value: p?.nome || '' },
       { key: 'descricao', label: 'Descrição', value: p?.descricao || '' },
@@ -1612,7 +1635,7 @@ class PilarModal extends RhModal {
       if (p) Object.assign(p, { nome: v.nome, descricao: v.descricao, icone: v.icone, cor: v.cor });
       else dados.pilares.push({
         id: uid('pilar'), nome: v.nome, descricao: v.descricao || '',
-        icone: v.icone || '⭐', cor: v.cor || '#4fc3f7', metaIds: [], projetoIds: []
+        icone: v.icone || '⭐', cor: v.cor || '#4fc3f7', metaIds: [], projetoIds: [], capa: ''
       });
       await this.view.plugin.salvar();
       this.view.refresh();
@@ -2826,6 +2849,13 @@ class RastreadorView extends ItemView {
       const status = statusPilar(pctStatus, d.settings);
       const cartao = el('button', 'rh-banner-pilar' + (this.pilarAberto === p.id ? ' selecionado' : ''));
       cartao.style.setProperty('--pilar', p.cor || COR_PILAR[p.id] || 'var(--interactive-accent)');
+      if (p.capa) {
+        const imgPilar = el('img', 'rh-banner-pilar-capa');
+        imgPilar.src = this.plugin.recursoMidia(p.capa, 'foto');
+        imgPilar.alt = '';
+        imgPilar.loading = 'lazy';
+        cartao.appendChild(imgPilar);
+      }
       cartao.appendChild(el('div', 'rh-banner-pilar-topo', (p.icone || ICONE_PILAR[p.id] || '⭐') + ' ' + p.nome));
       const nvPilar = nivelPilar(d, p);
       const chipNv = el('span', 'sl-nv-pilar', 'NV ' + nvPilar.nivel);
@@ -3494,6 +3524,7 @@ class RastreadorView extends ItemView {
 
     const cabecalho = this.cartao((pilar.icone || ICONE_PILAR[pilar.id] || '⭐') + ' ' + pilar.nome, pilar.descricao || '');
     cabecalho.style.setProperty('--pilar', pilar.cor || COR_PILAR[pilar.id] || 'var(--interactive-accent)');
+    cabecalho.colarCapa(pilar.capa);
     cabecalho.appendChild(el('span', 'rh-status ' + status.classe, status.texto));
     const nvP = nivelPilar(d, pilar);
     cabecalho.appendChild(el('span', 'sl-nv-pilar grande', 'NV ' + nvP.nivel))
@@ -5592,7 +5623,7 @@ class RastreadorPlugin extends Plugin {
   async anexarArquivo(tipo, alvo, chave, aoConcluir) {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = tipo === 'foto' ? 'image/*' : 'video/*';
+    input.accept = tipo === 'foto' ? 'image/*,.gif,.webp,.avif,.svg' : 'video/*';
     input.addEventListener('change', async () => {
       const arquivo = input.files && input.files[0];
       if (!arquivo) return;

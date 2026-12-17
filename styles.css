@@ -2454,6 +2454,16 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Capa do pilar no banner (imagem ou GIF animado, fixa no topo do card) */
+.rh-banner-pilar-capa {
+  display: block;
+  width: calc(100% + 24px);
+  height: 72px;
+  object-fit: cover;
+  margin: -8px -12px 8px;
+  border-radius: 8px 8px 0 0;
+}
+
 /* Modal de confirmação (substitui window.confirm) */
 .rh-confirm-texto { color: var(--text-muted); line-height: 1.5; }
 .rh-confirm-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }

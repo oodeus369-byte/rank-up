@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.15.0]
+**Capa por pilar (imagem ou GIF animado):** `PilarModal` passou a ser um modal completo (como os detalhes de meta/projeto): mostra a capa atual quando existe, botões "📷 Anexar/trocar capa (imagem/GIF)" e "⊘ Remover capa", e mantém os campos nome/descrição/ícone/cor. Anexos usam `anexarArquivo('foto', pilar, 'capa')` — o `accept` agora inclui explicitamente `.gif,.webp,.avif,.svg` além de `image/*`, e GIFs animados tocam normalmente no `<img>`. A capa é exibida fixa no topo do card do pilar no banner da aba Hoje (`.rh-banner-pilar-capa`, 72px, `object-fit: cover`) e no detalhe do pilar via `colarCapa`. Pilares novos nascem com `capa: ''` e recebem a capa ao editar (mesmo fluxo de metas/projetos); a migração não precisa de mudança porque `capa` é lida com guarda.
+
 ## [1.14.11]
 **Vínculo hábito↔meta não salvava no celular:** o `FormModal` só registrava o valor de um campo em `onChange`; quando o controle não dispara esse evento de forma confiável, o Salvar voltava ao valor inicial — a meta nascia como `manual`/sem hábito mesmo com o hábito escolhido no dropdown. Agora cada campo guarda o controle (`_controle`) e o Salvar lê `getValue()` atual antes de montar os valores. O callback de `modalMeta` também sincroniza os vínculos reversos (`tarefa.metaIds`, `projeto.metaIds`) na edição (antes só na criação): troca de hábito/projeto remove o id do vínculo antigo e adiciona no novo. Nova suíte `teste-vinculo-meta.js` (30 no total).
 
