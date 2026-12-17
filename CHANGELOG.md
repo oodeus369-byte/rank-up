@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.15.3]
+**Capa em vídeo (loop mudo):** as capas de pilar/meta/projeto agora aceitam, além de imagem e GIF, vídeo curto (`.mp4`/`.webm`/`.mov`/`.m4v`). Novo tipo `capa` em `anexarArquivo` (`accept` de imagem + vídeo; vídeo é salvo em `Mídias/Vídeos`, imagem continua em `Mídias/Imagens` — a pasta é decidida pela extensão, não pelo tipo). Helpers `ehVideoCapa` (detecta por extensão) e `criarCapa` (monta `<video autoplay loop muted playsinline>` ou `<img>` conforme o formato) substituem todos os pontos de exibição: banner dos pilares na aba Hoje, detalhe do pilar/meta/projeto e o `colarCapa` dos cards. O vídeo toca sozinho em loop, mudo e sem controles; `pointer-events: none` no CSS mantém o card/botão clicável por cima do vídeo. Botões de capa passaram a dizer "📷 Anexar/trocar capa (imagem/GIF/vídeo)". Suíte `teste-capa-pilar.js` ampliada (imagem e vídeo em runtime); total de 31 suítes verdes.
+
 ## [1.15.2]
 **Capas sem corte (adaptativas):** `.rh-banner-pilar-capa` usava altura fixa de 72px com `object-fit: cover`, cortando qualquer imagem fora dessa proporção. Agora usa `height: auto` + `object-fit: contain` com `max-height: 160px` e fundo escuro — a imagem/GIF inteiro aparece, sem corte nem distorção, e a altura acompanha a proporção da imagem até o teto. Mesmo tratamento em `.rh-card-capa` (metas/projetos, teto 160px) e `.rh-detalhe-capa` (tetos 320px, era cover com 250px).
 

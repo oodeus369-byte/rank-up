@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.15.2';
+const VERSAO = '1.15.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -42,6 +42,32 @@ function el(tag, classe, texto) {
   if (classe) n.className = classe;
   if (texto !== undefined && texto !== null) n.textContent = String(texto);
   return n;
+}
+/* Capa em vídeo? (mp4/webm/mov/m4v) — decide entre <video> e <img>. */
+function ehVideoCapa(nome) {
+  return /\.(mp4|webm|mov|m4v)$/i.test(String(nome || ''));
+}
+/* Cria o elemento de capa (imagem, GIF ou vídeo em loop mudo autoplay)
+   e anexa no pai. Vídeo vai para Mídias/Vídeos (recursoMidia com 'video'). */
+function criarCapa(pai, nome, cls, alt, plugin) {
+  if (!nome || !pai || !plugin) return null;
+  const video = ehVideoCapa(nome);
+  const capa = document.createElement(video ? 'video' : 'img');
+  capa.className = cls;
+  if (video) {
+    capa.src = plugin.recursoMidia(nome, 'video');
+    capa.autoplay = true;
+    capa.loop = true;
+    capa.muted = true;
+    capa.setAttribute('playsinline', '');
+    capa.setAttribute('webkit-playsinline', '');
+  } else {
+    capa.src = plugin.recursoMidia(nome, 'foto');
+    if (alt) capa.alt = alt;
+    capa.loading = 'lazy';
+  }
+  pai.appendChild(capa);
+  return capa;
 }
 /* Avisos do plugin: marca o elemento com .rh-notice para o CSS aplicar
    a paleta do Sistema. Avisos de outros plugins não são afetados. */
@@ -1614,15 +1640,13 @@ class PilarModal extends RhModal {
     let salvou = false;
     contentEl.createEl('h2', { text: this.pilar ? 'Editar pilar' : 'Novo pilar' });
     if (p.capa) {
-      const imgCapa = contentEl.createEl('img', { cls: 'rh-detalhe-capa' });
-      imgCapa.src = this.view.plugin.recursoMidia(p.capa, 'foto');
-      imgCapa.alt = 'Capa do pilar ' + (p.nome || '');
+      criarCapa(contentEl, p.capa, 'rh-detalhe-capa', 'Capa do pilar ' + (p.nome || ''), this.view.plugin);
     }
-    contentEl.createEl('h3', { text: 'Capa do pilar (imagem ou GIF animado)' });
+    contentEl.createEl('h3', { text: 'Capa do pilar (imagem, GIF ou vídeo em loop)' });
     const acoesCapa = contentEl.createDiv({ cls: 'rh-calendario-acoes' });
-    const btnCapa = el('button', 'rh-botao primario', '📷 Anexar/trocar capa (imagem/GIF)');
+    const btnCapa = el('button', 'rh-botao primario', '📷 Anexar/trocar capa (imagem/GIF/vídeo)');
     btnCapa.addEventListener('click', () => {
-      this.view.plugin.anexarArquivo('foto', p, 'capa', () => this.onOpen());
+      this.view.plugin.anexarArquivo('capa', p, 'capa', () => this.onOpen());
     });
     acoesCapa.appendChild(btnCapa);
     const btnRemover = el('button', 'rh-botao', '⊘ Remover capa');
@@ -1742,9 +1766,7 @@ class MetaModal extends RhModal {
 
     contentEl.createEl('h2', { text: meta.nome });
     if (meta.capa) {
-      const imgCapa = contentEl.createEl('img', { cls: 'rh-detalhe-capa' });
-      imgCapa.src = this.view.plugin.recursoMidia(meta.capa, 'foto');
-      imgCapa.alt = 'Capa de ' + meta.nome;
+      criarCapa(contentEl, meta.capa, 'rh-detalhe-capa', 'Capa de ' + meta.nome, this.view.plugin);
     }
     const cabecalho = contentEl.createDiv({ cls: 'rh-meta-detalhe-topo' });
     cabecalho.createEl('span', { cls: 'rh-grande', text: calc.pct + '%' });
@@ -1836,8 +1858,8 @@ class MetaModal extends RhModal {
     this.adicionarHistoricoMensal(contentEl, meta, d);
 
     new Setting(contentEl)
-      .addButton(b => b.setButtonText('📷 Anexar/trocar capa').onClick(() => {
-        this.view.plugin.anexarArquivo('foto', meta, 'capa', () => this.onOpen());
+      .addButton(b => b.setButtonText('📷 Anexar/trocar capa (imagem/vídeo)').onClick(() => {
+        this.view.plugin.anexarArquivo('capa', meta, 'capa', () => this.onOpen());
       }))
       .addButton(b => b.setButtonText('⊘ Remover capa').setDisabled(!meta.capa).onClick(async () => {
         meta.capa = '';
@@ -1977,9 +1999,7 @@ class ProjetoModal extends RhModal {
 
     contentEl.createEl('h2', { text: projeto.nome });
     if (projeto.capa) {
-      const imgCapa = contentEl.createEl('img', { cls: 'rh-detalhe-capa' });
-      imgCapa.src = this.view.plugin.recursoMidia(projeto.capa, 'foto');
-      imgCapa.alt = 'Capa de ' + projeto.nome;
+      criarCapa(contentEl, projeto.capa, 'rh-detalhe-capa', 'Capa de ' + projeto.nome, this.view.plugin);
     }
     const topo = contentEl.createDiv({ cls: 'rh-meta-detalhe-topo' });
     topo.createEl('span', { cls: 'rh-grande', text: calc.pct + '%' });
@@ -2047,8 +2067,8 @@ class ProjetoModal extends RhModal {
     this.adicionarGraficoProjeto(contentEl, projeto, d);
 
     new Setting(contentEl)
-      .addButton(b => b.setButtonText('📷 Anexar/trocar capa').onClick(() => {
-        this.view.plugin.anexarArquivo('foto', projeto, 'capa', () => this.onOpen());
+      .addButton(b => b.setButtonText('📷 Anexar/trocar capa (imagem/vídeo)').onClick(() => {
+        this.view.plugin.anexarArquivo('capa', projeto, 'capa', () => this.onOpen());
       }))
       .addButton(b => b.setButtonText('⊘ Remover capa').setDisabled(!projeto.capa).onClick(async () => {
         projeto.capa = '';
@@ -2751,10 +2771,8 @@ class RastreadorView extends ItemView {
     const cartao = el('div', 'rh-card');
     cartao.colarCapa = nome => {
       if (!nome) return;
-      const img = el('img', 'rh-card-capa');
-      img.src = this.plugin.recursoMidia(nome, 'foto');
-      img.alt = 'Capa de ' + (titulo || 'card');
-      cartao.insertBefore(img, cartao.firstChild);
+      const capa = criarCapa(cartao, nome, 'rh-card-capa', 'Capa de ' + (titulo || 'card'), this.plugin);
+      if (capa) cartao.insertBefore(capa, cartao.firstChild);
     };
     if (titulo) {
       const h = el('div', 'rh-card-titulo', titulo);
@@ -2871,11 +2889,7 @@ class RastreadorView extends ItemView {
       const cartao = el('button', 'rh-banner-pilar' + (this.pilarAberto === p.id ? ' selecionado' : ''));
       cartao.style.setProperty('--pilar', p.cor || COR_PILAR[p.id] || 'var(--interactive-accent)');
       if (p.capa) {
-        const imgPilar = el('img', 'rh-banner-pilar-capa');
-        imgPilar.src = this.plugin.recursoMidia(p.capa, 'foto');
-        imgPilar.alt = '';
-        imgPilar.loading = 'lazy';
-        cartao.appendChild(imgPilar);
+        criarCapa(cartao, p.capa, 'rh-banner-pilar-capa', '', this.plugin);
       }
       cartao.appendChild(el('div', 'rh-banner-pilar-topo', (p.icone || ICONE_PILAR[p.id] || '⭐') + ' ' + p.nome));
       const nvPilar = nivelPilar(d, p);
@@ -3402,7 +3416,7 @@ class RastreadorView extends ItemView {
         const acoes = el('span', 'rh-acoes');
         acoes.appendChild(this.botao('📷', 'icon', e => {
           e.stopPropagation();
-          this.plugin.anexarArquivo('foto', meta, 'capa', () => this.refresh());
+          this.plugin.anexarArquivo('capa', meta, 'capa', () => this.refresh());
         }));
         if (meta.capa) acoes.appendChild(this.botao('⊘', 'icon perigo', async e => {
           e.stopPropagation();
@@ -3504,7 +3518,7 @@ class RastreadorView extends ItemView {
       const rodape = el('div', 'rh-rodape');
       rodape.appendChild(this.botao('📷', 'icon', e => {
         e.stopPropagation();
-        this.plugin.anexarArquivo('foto', p, 'capa', () => this.refresh());
+        this.plugin.anexarArquivo('capa', p, 'capa', () => this.refresh());
       }));
       if (p.capa) rodape.appendChild(this.botao('⊘', 'icon perigo', async e => {
         e.stopPropagation();
@@ -5644,13 +5658,17 @@ class RastreadorPlugin extends Plugin {
   async anexarArquivo(tipo, alvo, chave, aoConcluir) {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = tipo === 'foto' ? 'image/*,.gif,.webp,.avif,.svg' : 'video/*';
+    // 'capa' aceita imagem e vídeo (o formato decide a pasta e o elemento)
+    input.accept = tipo === 'foto' ? 'image/*,.gif,.webp,.avif,.svg'
+      : tipo === 'capa' ? 'image/*,.gif,.webp,.avif,.svg,video/mp4,video/webm,video/quicktime'
+      : 'video/*';
     input.addEventListener('change', async () => {
       const arquivo = input.files && input.files[0];
       if (!arquivo) return;
-      const pasta = tipo === 'foto' ? 'Mídias/Imagens' : 'Mídias/Vídeos';
-      try { await this.app.vault.createFolder(pasta); } catch (e) { /* já existe */ }
       let nome = arquivo.name.replace(/[\\/:*?"<>|]/g, '-');
+      const ehVideo = tipo === 'video' || (tipo === 'capa' && ehVideoCapa(nome));
+      const pasta = ehVideo ? 'Mídias/Vídeos' : 'Mídias/Imagens';
+      try { await this.app.vault.createFolder(pasta); } catch (e) { /* já existe */ }
       let caminho = pasta + '/' + nome;
       if (this.app.vault.getAbstractFileByPath(caminho)) {
         const extensao = nome.match(/\.[^.]+$/);

@@ -2458,8 +2458,8 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* Capa do pilar no banner (imagem ou GIF animado, fixa no topo do card).
-   object-fit: contain + altura automática: a imagem inteira aparece,
+/* Capa do pilar no banner (imagem, GIF ou vídeo em loop, fixo no topo do card).
+   object-fit: contain + altura automática: a mídia inteira aparece,
    sem corte e sem distorção; o teto de 160px evita card gigante. */
 .rh-banner-pilar-capa {
   display: block;
@@ -2472,6 +2472,13 @@ button.sl-gate-diario-acao { cursor: pointer; border: none; font-family: var(--f
   margin: -8px -12px 8px;
   border-radius: 8px 8px 0 0;
   background: rgba(3, 6, 16, 0.85);
+}
+/* Capa em vídeo: mesmo layout das imagens (contain, sem corte), autoplay
+   mudo em loop; pointer-events none para o card/botão continuar clicável. */
+video.rh-banner-pilar-capa,
+video.rh-card-capa,
+video.rh-detalhe-capa {
+  pointer-events: none;
 }
 
 /* Modal de confirmação (substitui window.confirm) */
