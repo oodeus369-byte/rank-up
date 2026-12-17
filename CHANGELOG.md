@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.14.11]
+**Vínculo hábito↔meta não salvava no celular:** o `FormModal` só registrava o valor de um campo em `onChange`; quando o controle não dispara esse evento de forma confiável, o Salvar voltava ao valor inicial — a meta nascia como `manual`/sem hábito mesmo com o hábito escolhido no dropdown. Agora cada campo guarda o controle (`_controle`) e o Salvar lê `getValue()` atual antes de montar os valores. O callback de `modalMeta` também sincroniza os vínculos reversos (`tarefa.metaIds`, `projeto.metaIds`) na edição (antes só na criação): troca de hábito/projeto remove o id do vínculo antigo e adiciona no novo. Nova suíte `teste-vinculo-meta.js` (30 no total).
+
 ## [1.14.10]
 **Auditoria completa com correções:** (1) os 12 usos de `window.confirm` (excluir hábito/meta/projeto/pilar/exercício/registro/avaliação, resgatar item da loja e redefinir dados — pouco confiáveis no webview mobile) foram substituídos pelo `ConfirmModal` (herda de `RhModal`, segue o tema, com Cancelar/Confirmar); o reset agora é um passo só, com backup automático sempre criado antes. (2) `importarJSON` valida a forma do objeto e os campos-array antes de substituir os dados (arquivo inválido é rejeitado sem trocar nada) e roda `migrar()` depois. (3) `migrar()` ganhou guardas de tipo para settings/arrays/`registroDiario` (dados antigos ou importados quebrados não derrubam mais o carregamento) e atribui ids a avaliações legadas sem id; a exclusão de avaliação passou a filtrar por referência (`x !== a`), então apagar uma avaliação antiga não apaga as vizinhas sem id. Nova suíte `teste-auditoria.js`; total de 29 suítes verdes.
 

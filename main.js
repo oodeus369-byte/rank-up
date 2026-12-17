@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.14.10';
+const VERSAO = '1.14.11';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -1261,16 +1261,22 @@ class FormModal extends RhModal {
         s.addDropdown(drop => {
           for (const op of campo.options) drop.addOption(String(op.value), String(op.label));
           drop.setValue(String(campo.value ?? ''));
+          campo._controle = drop;
+          campo._v = drop.getValue ? String(drop.getValue()) : String(campo.value ?? '');
           drop.onChange(v => { campo._v = v; });
         });
       } else if (campo.type === 'checkbox') {
         s.addToggle(toggle => {
           toggle.setValue(!!campo.value);
+          campo._controle = toggle;
+          campo._v = !!campo.value;
           toggle.onChange(v => { campo._v = v; });
         });
       } else if (campo.type === 'textarea') {
         s.addTextArea(text => {
           text.setValue(String(campo.value ?? ''));
+          campo._controle = text;
+          campo._v = String(campo.value ?? '');
           text.onChange(v => { campo._v = v; });
           ligarPicker(text, campo);
         });
@@ -1279,6 +1285,8 @@ class FormModal extends RhModal {
           if (campo.type === 'number') text.inputEl.type = 'number';
           if (campo.type === 'date') text.inputEl.type = 'date';
           text.setValue(String(campo.value ?? ''));
+          campo._controle = text;
+          campo._v = String(campo.value ?? '');
           text.setPlaceholder(campo.placeholder ?? '');
           text.onChange(v => { campo._v = v; });
           if (campo.type !== 'number' && campo.type !== 'date') ligarPicker(text, campo);
@@ -1289,7 +1297,14 @@ class FormModal extends RhModal {
       .addButton(b => b.setButtonText('Salvar').setCta().onClick(async () => {
         const valores = {};
         for (const campo of this.campos) {
-          valores[campo.key] = campo._v !== undefined ? campo._v : campo.value;
+          // Alguns controles/selects mobile não dispararam onChange de forma
+          // confiável; ao salvar, lê o valor atual do próprio controle.
+          let atual;
+          try {
+            const controle = campo._controle;
+            if (controle && typeof controle.getValue === 'function') atual = controle.getValue();
+          } catch (e) { /* mantém o _v */ }
+          valores[campo.key] = atual !== undefined ? atual : (campo._v !== undefined ? campo._v : campo.value);
         }
         await this.onSubmit(valores);
         this.close();
@@ -4461,22 +4476,35 @@ class RastreadorView extends ItemView {
     ];
     new FormModal(this.app, m ? 'Editar meta' : 'Nova meta', campos, async v => {
       const origem = v.origem || 'habito';
-      const habitoId = origem === 'manual' ? '' : v.habitoId;
+      const habitoId = origem === 'manual' ? '' : String(v.habitoId || '');
       const metaFinal = Number(v.metaFinal) || 0;
       const dataInicio = v.dataInicio || (v.mes ? v.mes + '-01' : chaveHoje().slice(0, 7) + '-01');
+      const idMeta = m ? m.id : uid('meta');
+      const novaMeta = {
+        nome: v.nome, origem, habitoId, qtdMeta: Number(v.qtdMeta), mes: v.mes,
+        qtdMetaAuto: false, ano: Number(String(v.mes).slice(0, 4)),
+        projetoId: v.projetoId, tipo: v.tipo, recompensa: v.recompensa,
+        metaFinal, dataInicio
+      };
       if (m) {
-        Object.assign(m, { nome: v.nome, origem, habitoId, qtdMeta: Number(v.qtdMeta), mes: v.mes,
-          qtdMetaAuto: false, ano: Number(String(v.mes).slice(0, 4)),
-          projetoId: v.projetoId, tipo: v.tipo, recompensa: v.recompensa, metaFinal, dataInicio });
+        Object.assign(m, novaMeta);
       } else {
-        const id = uid('meta');
-        d.metas.push({ id, nome: v.nome, origem, habitoId, qtdMeta: Number(v.qtdMeta), mes: v.mes,
-          qtdMetaAuto: false, ano: Number(String(v.mes).slice(0, 4)), tipo: v.tipo, recompensa: v.recompensa,
-          metaFinal, dataInicio, projetoId: v.projetoId, lancamentos: [] });
-        const tarefa = d.tarefas.find(t => t.habitoId === habitoId);
-        if (tarefa) tarefa.metaIds = [...(tarefa.metaIds || []), id];
-        const projeto = d.projetos.find(p => p.id === v.projetoId);
-        if (projeto) projeto.metaIds = [...(projeto.metaIds || []), id];
+        d.metas.push({ id: idMeta, ...novaMeta, lancamentos: [] });
+      }
+      // Sincroniza os vínculos reversos (tarefa.metaIds / projeto.metaIds),
+      // inclusive na edição: remove o id de quem não é mais o vínculo atual
+      // e adiciona em quem passou a ser.
+      for (const tarefa of d.tarefas || []) {
+        const ids = new Set(tarefa.metaIds || []);
+        if (tarefa.habitoId === habitoId && habitoId) ids.add(idMeta);
+        else if (Array.from(ids).includes(idMeta) && tarefa.habitoId !== habitoId) ids.delete(idMeta);
+        tarefa.metaIds = [...ids];
+      }
+      for (const projeto of d.projetos || []) {
+        const ids = new Set(projeto.metaIds || []);
+        if (projeto.id === v.projetoId && v.projetoId) ids.add(idMeta);
+        else if (Array.from(ids).includes(idMeta) && projeto.id !== v.projetoId) ids.delete(idMeta);
+        projeto.metaIds = [...ids];
       }
       await this.salvar();
     }).open();

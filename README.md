@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.10-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.14.11-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -132,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.14.11** - **Vínculo hábito↔meta corrigido:** ao salvar um formulário, o plugin agora lê o valor atual direto do controle (dropdown/campo), e não só o evento `onChange` — que no celular podia não disparar, salvando a meta como manual/sem hábito. Editar uma meta também sincroniza `tarefa.metaIds` e `projeto.metaIds` nos dois sentidos.
 - **1.14.10** - **Auditoria com correções:** confirmações de excluir/resgatar/redefinir saíram do `confirm()` nativo (pouco confiável no celular) para um modal próprio do Sistema; importação de JSON agora valida os tipos antes de trocar os dados; avaliações antigas sem id ganham id na migração (excluir uma não apagava as vizinhas por engano).
 - **1.14.9** - **Barra da Missão Secreta zerada até concluir:** o card resumido marcava 10% mesmo com a missão pendente; agora é 0% até concluir (100% ao concluir) — missão secreta é tudo ou nada.
 - **1.14.8** - **Exercícios no mesmo estilo Crônica:** a Biblioteca de Exercícios deixou a tabela espremida (observações gigantes) e virou itens da Crônica — nome em destaque, grupos/treino/séries×reps/peso/mídia em chips, observação truncada em 2 linhas (completa no detalhe) e botão × no canto. Clique no item abre os detalhes.
