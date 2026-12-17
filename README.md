@@ -1,6 +1,6 @@
 # RANK UP — O Sistema de Oodeus
 
-[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.15.1-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
+[![RANK UP](https://img.shields.io/badge/RANK%20UP-1.15.2-4fc3f7?style=for-the-badge)](https://github.com/oodeus369-byte/rank-up)
 
 Plugin Obsidian que replica o ecossistema do dashboard do Notion (`Oodeus DB`) em uma única interface, com gamificação estilo Solo Leveling.
 
@@ -132,6 +132,7 @@ O embed `fc-calendar` dentro de uma view customizada não renderiza de forma con
 
 ## Histórico de versões
 
+- **1.15.2** - **Capas sem corte:** as imagens dos pilares (e as de metas/projetos/detalhes) agora usam `object-fit: contain` com altura automática — a imagem inteira aparece, sem corte e sem distorção, com teto de altura (160px no banner/cards, 320px no detalhe) e fundo escuro preenchendo as laterais.
 - **1.15.1** - **Botões de capa visíveis no formulário:** correção da 1.15.0 — os botões 📷/⊘ ficavam num modal escondido atrás do `FormModal` e não apareciam nem ao criar nem ao editar. Agora tudo está no **mesmo modal**: seção "Capa do pilar (imagem ou GIF animado)" com prévia, anexar (com reabertura mostrando a capa) e remover — inclusive ao **criar** pilar novo (objeto provisório removido ao cancelar sem capa, sem ficar órfão).
 - **1.15.0** - **Capa por pilar (imagem ou GIF):** o formulário de editar pilar ganhou prévia da capa e botões **📷 Anexar/trocar capa** e **⊘ Remover capa** — aceita JPG/PNG/WEBP/SVG e **GIF animado**. A capa aparece fixa no topo do card do pilar no banner (aba Hoje) e no detalhe do pilar. Pilar novo salva primeiro e a capa é anexada ao editar (mesmo padrão de metas/projetos).
 - **1.14.11** - **Vínculo hábito↔meta corrigido:** ao salvar um formulário, o plugin agora lê o valor atual direto do controle (dropdown/campo), e não só o evento `onChange` — que no celular podia não disparar, salvando a meta como manual/sem hábito. Editar uma meta também sincroniza `tarefa.metaIds` e `projeto.metaIds` nos dois sentidos.

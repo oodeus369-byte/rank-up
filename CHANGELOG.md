@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.15.2]
+**Capas sem corte (adaptativas):** `.rh-banner-pilar-capa` usava altura fixa de 72px com `object-fit: cover`, cortando qualquer imagem fora dessa proporção. Agora usa `height: auto` + `object-fit: contain` com `max-height: 160px` e fundo escuro — a imagem/GIF inteiro aparece, sem corte nem distorção, e a altura acompanha a proporção da imagem até o teto. Mesmo tratamento em `.rh-card-capa` (metas/projetos, teto 160px) e `.rh-detalhe-capa` (tetos 320px, era cover com 250px).
+
 ## [1.15.1]
 **Botões de capa visíveis (correção da 1.15.0):** na 1.15.0 os botões de capa foram colocados no `PilarModal` de fundo, mas o `FormModal` abria por cima e cobria tudo — nem criar nem editar mostravam os botões. O `PilarModal` foi reescrito como modal único (mesmo padrão das avaliações): título, prévia da capa, seção "Capa do pilar (imagem ou GIF animado)" com anexar/remover, campos nome/descrição/ícone/cor gravando direto no objeto e Salvar/Cancelar. Ao criar, um pilar provisório existe durante o formulário para a capa poder ser anexada de imediato; cancelar sem salvar (e sem capa) remove o provisório, sem deixar pilar órfão. Anexar recarrega o modal com a nova prévia.
 
