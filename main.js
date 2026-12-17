@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.2';
+const VERSAO = '1.16.3';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -5372,7 +5372,8 @@ class RastreadorPlugin extends Plugin {
      settings.bibliotecaHabito. A base (settings.bibliotecaBase) guarda o total
      já importado por dia: importar de novo não duplica, e desfazer na
      Biblioteca (que remove a sessão) desconta aqui também. Dias que saíram
-     da lista de sessões (limite de 500) não são descontados. */
+     da lista pelo limite de 500 sessões (anteriores à sessão mais antiga)
+     não são descontados. */
   caminhoBiblioteca() {
     return '.obsidian/plugins/biblioteca-odeus/data.json';
   }
@@ -5437,6 +5438,29 @@ class RastreadorPlugin extends Plugin {
         d.registroDiario[dia][habitoId] = novo;
         this.incrementarTarefa(habitoId, novo - atual);
         if (delta > 0) importadas += delta;
+      }
+      // Dias que sumiram da lista (todas as sessões desfeitas) também são
+      // reconciliados: sem isso, desfazer tudo na Biblioteca deixava as
+      // páginas importadas para trás. Só dias anteriores à sessão mais antiga
+      // ficam protegidos (podem ter saído pelo limite de 500 sessões).
+      const datasSessoes = sessoes
+        .map(s => (s && s.data) ? chaveHoje(new Date(s.data)) : '')
+        .filter(Boolean)
+        .sort();
+      const corte = datasSessoes[0] || '';
+      for (const dia of Object.keys(base)) {
+        if (totais[dia] !== undefined) continue;
+        if (corte && dia < corte) continue;
+        const importado = Number(base[dia]) || 0;
+        delete base[dia];
+        mudou = true;
+        if (!importado) continue;
+        if (!d.registroDiario[dia]) d.registroDiario[dia] = {};
+        const atual = Number(d.registroDiario[dia][habitoId]) || 0;
+        const novo = Math.max(0, atual - importado);
+        if (novo === atual) continue;
+        d.registroDiario[dia][habitoId] = novo;
+        this.incrementarTarefa(habitoId, novo - atual);
       }
       if (mudou) {
         d.settings.bibliotecaBase = base;

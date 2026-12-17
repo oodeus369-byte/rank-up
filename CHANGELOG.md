@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.3]
+**Desfazer tudo na Biblioteca desconta do hábito:** a ponte só reconciliava dias que ainda tinham sessão; quando todas as sessões de um dia eram desfeitas, o dia sumia da lista e as páginas já importadas ficavam no hábito de leitura (a meta "Leitura de livros" continuava em 100% depois do desfazer). Agora dias presentes em `bibliotecaBase` e ausentes das sessões são zerados: o importado é subtraído do registro diário e a entrada da base é limpa. Ficam protegidos só os dias anteriores à sessão mais antiga, que podem ter saído pelo limite de 500 sessões. Suíte nova `teste-biblioteca-reconcile.js` (casos L e M).
+
 ## [1.16.2]
 **Progresso mensal x objetivo final nas metas de livros:** o card principal passou a mostrar o progresso do mês (`Qtd. Meta`, ex.: 2 / 3) como em qualquer meta, enquanto o objetivo da janela (`Meta final`, ex.: 1 / 36) aparece na seção "Objetivo final" com o texto `· janela início → prazo final`. Antes o card principal usava a Meta final como alvo, o que confundia com o campo mensal. O detalhe agora lista os livros concluídos no mês e os da janela, separados.
 
