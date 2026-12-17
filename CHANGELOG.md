@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.1]
+**Livros com data de término mas ainda em leitura não contam:** a contagem de livros concluídos aceitava qualquer nota com `Data de Término` preenchida, mesmo com páginas incompletas (ex.: "Examine as Escrituras" com 103/365 e data de previsão 2026-12-31 aparecia como concluído, somando 2 enquanto a Biblioteca mostrava 1). Agora só conta livro com páginas ≥ total; sem páginas totais, apenas a data explícita vale. `teste-meta-livros.js` ganhou o caso.
+
 ## [1.16.0]
 **Metas de livros (Biblioteca) com prazo final:** a meta ganhou a origem **"Livros concluídos (Biblioteca)"** e o campo **Prazo final** (`dataFim`, junto da data de início já existente) — a janela `dataInicio → dataFim` é o período contado. Nessa origem o progresso sai dos livros concluídos do cofre (notas `tipo: Livros`, templates ignorados) dentro da janela: conclusão = `Data de Término` da nota ou, se as páginas chegaram ao total e a data está vazia, a data do arquivo (fallback para livros antigos). O alvo é a `Meta final` quando existir (ex.: 36 livros), senão a `Qtd. Meta`. O card mostra a janela (`2026-01-01 → 2027-01-01`), o detalhe lista os livros contados (e quantos ficaram fora da janela), e os gráficos usam os livros por mês. O plugin Biblioteca agora carimba a `Data de Término` ao concluir um livro (e restaura no desfazer), mantendo a fonte da verdade na nota. Nova suíte `teste-meta-livros.js`.
 

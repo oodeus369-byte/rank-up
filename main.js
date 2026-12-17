@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.0';
+const VERSAO = '1.16.1';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -346,8 +346,11 @@ function atualizarCacheLivros(app) {
     let data = chaveDataValor(chaveFrontmatter(fm, PROP_LIVRO.termino));
     const total = valorNumerico(chaveFrontmatter(fm, PROP_LIVRO.total));
     const lidas = valorNumerico(chaveFrontmatter(fm, PROP_LIVRO.lidas)) || 0;
-    if (!data && total && lidas >= total) data = chaveHoje(new Date(file.stat.mtime));
-    if (!data) continue;
+    // Concluído = páginas chegaram ao total; sem total, só a data explícita diz.
+    // Data preenchida com páginas incompletas (ex.: previsão de término) NÃO conta.
+    if (total && lidas < total) continue;
+    if (!total && !data) continue;
+    if (!data) data = chaveHoje(new Date(file.stat.mtime));
     livros.push({ titulo: file.basename, caminho: file.path, data });
   }
   livros.sort((a, b) => String(a.data).localeCompare(String(b.data)));
