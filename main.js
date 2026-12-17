@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.15.5';
+const VERSAO = '1.16.0';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -249,6 +249,7 @@ function feitoNoPeriodo(d, meta) {
 }
 function feitoMetaNoMes(d, meta, mes) {
   if (!mes) return 0;
+  if (meta.origem === 'livros') return livrosNoMes(mes).length;
   if (meta.origem === 'manual') {
     return (meta.lancamentos || [])
       .filter(l => String(l.data || '').slice(0, 7) === mes)
@@ -271,6 +272,11 @@ function feitoMeta(d, meta) {
 }
 function pctPeriodoMeta(d, meta, meses) {
   if (!meses.length) return 0;
+  if (meta.origem === 'livros') {
+    const alvo = alvoLivros(meta);
+    const feito = meses.reduce((s, mes) => s + feitoMetaNoMes(d, meta, mes), 0);
+    return Math.max(0, Math.min(100, Math.round(feito / alvo * 100)));
+  }
   const alvo = (Number(meta.qtdMeta) || 1) * meses.length;
   const feito = meses.reduce((s, mes) => s + feitoMetaNoMes(d, meta, mes), 0);
   return alvo ? Math.max(0, Math.min(100, Math.round(feito / alvo * 100))) : 0;
@@ -291,7 +297,79 @@ function mesesDesde(inicio, ate) {
   }
   return saida;
 }
+/* ---------------- Metas de livros (integração com a Biblioteca) ----------------
+   Uma meta pode acompanhar os livros concluídos da Biblioteca dentro de uma
+   janela (data de início → prazo final) em vez de hábito/lançamentos.
+   Conclusão de um livro = Data de Término na nota; se as páginas chegaram ao
+   total e a data está vazia, usa a data do arquivo (a Biblioteca carimba a
+   Data de Término ao concluir; o fallback cobre livros antigos). */
+const PROP_LIVRO = {
+  lidas: 'Páginas Lidas',
+  total: 'Páginas Total',
+  termino: 'Data de Término'
+};
+function chaveFrontmatter(fm, nome) {
+  if (!fm || typeof fm !== 'object') return undefined;
+  if (nome in fm) return fm[nome];
+  const alvo = String(nome).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const k of Object.keys(fm)) {
+    if (String(k).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === alvo) return fm[k];
+  }
+  return undefined;
+}
+function valorNumerico(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  const n = parseFloat(String(v).replace(',', '.').replace(/[^\d.-]/g, ''));
+  return isNaN(n) ? null : n;
+}
+function chaveDataValor(v) {
+  if (!v) return '';
+  if (v instanceof Date && !isNaN(v.getTime())) return chaveHoje(v);
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{2})[\/.](\d{2})[\/.](\d{4})$/);
+  if (m) return m[3] + '-' + m[2] + '-' + m[1];
+  return '';
+}
+let CACHE_LIVROS_CONCLUIDOS = [];
+function atualizarCacheLivros(app) {
+  if (!app || !app.vault || !app.metadataCache) { CACHE_LIVROS_CONCLUIDOS = []; return; }
+  const livros = [];
+  for (const file of app.vault.getMarkdownFiles()) {
+    const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+    if (!fm) continue;
+    if (![].concat(fm.tipo ?? []).map(String).includes('Livros')) continue;
+    if ([].concat(chaveFrontmatter(fm, 'Excluso') ?? []).map(String).includes('Template Livros')) continue;
+    if (/(^|[\\/])Templates[\\/]/i.test(file.path)) continue;
+    let data = chaveDataValor(chaveFrontmatter(fm, PROP_LIVRO.termino));
+    const total = valorNumerico(chaveFrontmatter(fm, PROP_LIVRO.total));
+    const lidas = valorNumerico(chaveFrontmatter(fm, PROP_LIVRO.lidas)) || 0;
+    if (!data && total && lidas >= total) data = chaveHoje(new Date(file.stat.mtime));
+    if (!data) continue;
+    livros.push({ titulo: file.basename, caminho: file.path, data });
+  }
+  livros.sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  CACHE_LIVROS_CONCLUIDOS = livros;
+}
+function janelaLivros(meta) {
+  const inicio = chaveDataValor(meta.dataInicio) || '0000-01-01';
+  const fim = chaveDataValor(meta.dataFim) || chaveHoje();
+  return { inicio, fim };
+}
+function livrosDaJanela(meta) {
+  const { inicio, fim } = janelaLivros(meta);
+  return CACHE_LIVROS_CONCLUIDOS.filter(l => l.data >= inicio && l.data <= fim);
+}
+function livrosNoMes(mes) {
+  return CACHE_LIVROS_CONCLUIDOS.filter(l => String(l.data).slice(0, 7) === mes);
+}
+function alvoLivros(meta) {
+  return Number(meta.metaFinal) || Number(meta.qtdMeta) || 1;
+}
 function calcMetaFinal(d, meta) {
+  if (meta.origem === 'livros') return null; // a meta de livros já mostra o objetivo inteiro no card principal
   const alvo = Number(meta.metaFinal) || 0;
   if (!alvo) return null;
   const inicio = meta.dataInicio || (meta.mes ? meta.mes + '-01' : chaveHoje().slice(0, 7) + '-01');
@@ -301,6 +379,14 @@ function calcMetaFinal(d, meta) {
   return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
 }
 function calcMeta(d, meta, mes) {
+  // Meta de livros: o progresso vem dos livros concluídos da Biblioteca
+  // dentro da janela (data de início → prazo final), não dos registros diários.
+  if (meta.origem === 'livros') {
+    const feito = livrosDaJanela(meta).length;
+    const alvo = alvoLivros(meta);
+    const cru = Math.round((feito / alvo) * 100);
+    return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
+  }
   // A meta é única e serve para todos os meses. O progresso que interessa é
   // sempre o do mês corrente — obtido dos registros diários do hábito.
   const feito = feitoMetaNoMes(d, meta, mes || chaveHoje().slice(0, 7));
@@ -1775,7 +1861,9 @@ class MetaModal extends RhModal {
     cabecalho.createEl('span', { cls: 'rh-grande', text: calc.pct + '%' });
     cabecalho.createEl('span', {
       cls: 'rh-card-sub',
-      text: calc.feito + ' / ' + calc.alvo + ' · mês ' + (meta.mes || '—')
+      text: meta.origem === 'livros'
+        ? calc.feito + ' / ' + calc.alvo + ' livros · janela ' + (meta.dataInicio || 'início') + ' → ' + (meta.dataFim || 'hoje')
+        : calc.feito + ' / ' + calc.alvo + ' · mês ' + (meta.mes || '—')
     });
     if (calc.atingida) cabecalho.createEl('span', { cls: 'rh-status ok', text: '🎯 META ATINGIDA' });
     const barra = contentEl.createDiv({ cls: 'rh-barra' });
@@ -1806,11 +1894,13 @@ class MetaModal extends RhModal {
 
     contentEl.createEl('h3', { text: 'Definição' });
     const linhas = [
-      ['Origem do Qtd. Feito', meta.origem === 'manual' ? 'Lançamento manual' : 'Contador do hábito'],
+      ['Origem do Qtd. Feito', meta.origem === 'manual' ? 'Lançamento manual'
+        : meta.origem === 'livros' ? 'Livros concluídos (Biblioteca)' : 'Contador do hábito'],
       ['Hábito', habito ? habito.nome : '—'],
-      ['Qtd. Meta (alvo mensal)', String(calc.alvo)],
+      ['Qtd. Meta', String(calc.alvo)],
       ['Meta final', meta.metaFinal ? String(meta.metaFinal) : '—'],
       ['Data de início', meta.dataInicio || (meta.mes ? meta.mes + '-01' : '—')],
+      ['Prazo final', meta.dataFim || '—'],
       ['Mês', meta.mes || '—'],
       ['Projeto', projeto ? projeto.nome : '—'],
       ['Tipo', meta.tipo || '—'],
@@ -1818,32 +1908,53 @@ class MetaModal extends RhModal {
     ];
     for (const [rotulo, valor] of linhas) new Setting(contentEl).setName(rotulo).setDesc(valor);
 
-    contentEl.createEl('h3', { text: 'Acompanhamento do mês' });
-    const mes = meta.mes || chaveHoje().slice(0, 7);
-    const [ano, m] = mes.split('-').map(Number);
-    const totalDias = new Date(ano, m, 0).getDate();
-    const faixa = contentEl.createDiv({ cls: 'rh-meta-faixa' });
-    let acumulado = 0;
-    for (let dia = 1; dia <= totalDias; dia++) {
-      const chave = mes + '-' + String(dia).padStart(2, '0');
-      let valorDiaMeta = 0;
-      if (meta.origem === 'manual') {
-        valorDiaMeta = (meta.lancamentos || []).filter(l => l.data === chave)
-          .reduce((s, l) => s + (Number(l.valor) || 0), 0);
-      } else if (habito) {
-        valorDiaMeta = Number(valorDia(d, chave, habito.id)) || 0;
+    if (meta.origem === 'livros') {
+      contentEl.createEl('h3', { text: 'Livros concluídos na janela' });
+      const naJanela = livrosDaJanela(meta);
+      if (!naJanela.length) {
+        contentEl.createEl('p', {
+          cls: 'rh-card-sub',
+          text: 'Nenhum livro concluído dentro da janela ainda. Conclua um livro na Biblioteca (páginas = total) ou preencha a Data de Término na nota.'
+        });
       }
-      acumulado += valorDiaMeta;
-      const nivel = calc.alvo ? Math.min(100, Math.round(acumulado / calc.alvo * 100)) : 0;
-      const celula = faixa.createDiv({ cls: 'rh-meta-dia' + (valorDiaMeta ? ' ativo' : '') });
-      celula.style.setProperty('--nivel', nivel + '%');
-      celula.title = chave + ': ' + (valorDiaMeta ? '+' + valorDiaMeta : 'sem registro') +
-        ' · acumulado ' + acumulado + '/' + calc.alvo;
+      for (const l of naJanela) {
+        const linha = contentEl.createDiv({ cls: 'rh-pop-linha feito' });
+        linha.createEl('span', { text: l.data + ' · ' + l.titulo });
+      }
+      if (CACHE_LIVROS_CONCLUIDOS.length > naJanela.length) {
+        contentEl.createEl('p', {
+          cls: 'rh-card-sub',
+          text: (CACHE_LIVROS_CONCLUIDOS.length - naJanela.length) + ' livro(s) concluído(s) fora da janela.'
+        });
+      }
+    } else {
+      contentEl.createEl('h3', { text: 'Acompanhamento do mês' });
+      const mes = meta.mes || chaveHoje().slice(0, 7);
+      const [ano, m] = mes.split('-').map(Number);
+      const totalDias = new Date(ano, m, 0).getDate();
+      const faixa = contentEl.createDiv({ cls: 'rh-meta-faixa' });
+      let acumulado = 0;
+      for (let dia = 1; dia <= totalDias; dia++) {
+        const chave = mes + '-' + String(dia).padStart(2, '0');
+        let valorDiaMeta = 0;
+        if (meta.origem === 'manual') {
+          valorDiaMeta = (meta.lancamentos || []).filter(l => l.data === chave)
+            .reduce((s, l) => s + (Number(l.valor) || 0), 0);
+        } else if (habito) {
+          valorDiaMeta = Number(valorDia(d, chave, habito.id)) || 0;
+        }
+        acumulado += valorDiaMeta;
+        const nivel = calc.alvo ? Math.min(100, Math.round(acumulado / calc.alvo * 100)) : 0;
+        const celula = faixa.createDiv({ cls: 'rh-meta-dia' + (valorDiaMeta ? ' ativo' : '') });
+        celula.style.setProperty('--nivel', nivel + '%');
+        celula.title = chave + ': ' + (valorDiaMeta ? '+' + valorDiaMeta : 'sem registro') +
+          ' · acumulado ' + acumulado + '/' + calc.alvo;
+      }
+      contentEl.createEl('p', {
+        cls: 'rh-card-sub',
+        text: 'Cada quadrado é um dia do mês; quanto mais escuro, maior o acumulado em relação ao alvo.'
+      });
     }
-    contentEl.createEl('p', {
-      cls: 'rh-card-sub',
-      text: 'Cada quadrado é um dia do mês; quanto mais escuro, maior o acumulado em relação ao alvo.'
-    });
 
     if (meta.origem === 'manual') {
       contentEl.createEl('h3', { text: 'Lançamentos' });
@@ -1858,7 +1969,7 @@ class MetaModal extends RhModal {
     }
 
     this.adicionarGraficos(contentEl, meta, d);
-    this.adicionarHistoricoMensal(contentEl, meta, d);
+    if (meta.origem !== 'livros') this.adicionarHistoricoMensal(contentEl, meta, d);
 
     new Setting(contentEl)
       .addButton(b => b.setButtonText('📷 Anexar/trocar capa (imagem/vídeo)').onClick(() => {
@@ -2615,6 +2726,7 @@ class RastreadorView extends ItemView {
   }
   refresh() {
     if (!this.raiz || !this.raiz.isConnected) return;
+    atualizarCacheLivros(this.app);
     this.aplicarFundo();
     // Registro de visitas para a Missão Secreta (só salva quando muda o dia)
     const d0 = this.dados();
@@ -3377,10 +3489,13 @@ class RastreadorView extends ItemView {
         const calc = calcMeta(d, meta);
         const origemNome = meta.origem === 'manual'
           ? 'manual'
-          : (d.habitos.find(h => h.id === meta.habitoId)?.nome || 'hábito');
-        const m = this.cartao(meta.nome,
-          (meta.mes ? formatar(meta.mes + '-01', { month: 'long', year: 'numeric' }) : 'sem mês') +
-          ' · origem: ' + origemNome);
+          : meta.origem === 'livros'
+            ? 'Biblioteca'
+            : (d.habitos.find(h => h.id === meta.habitoId)?.nome || 'hábito');
+        const periodoTexto = meta.origem === 'livros'
+          ? 'janela: ' + (meta.dataInicio || 'início') + ' → ' + (meta.dataFim || 'hoje')
+          : (meta.mes ? formatar(meta.mes + '-01', { month: 'long', year: 'numeric' }) : 'sem mês');
+        const m = this.cartao(meta.nome, periodoTexto + ' · origem: ' + origemNome);
         m.colarCapa(meta.capa);
         m.classList.add('rh-card-clicavel');
         m.title = 'Clique para abrir os detalhes desta meta';
@@ -4567,32 +4682,36 @@ class RastreadorView extends ItemView {
       { key: 'nome', label: 'Nome', value: m?.nome || '' },
       { key: 'origem', label: 'Qtd. Feito vem de', type: 'select', value: m?.origem || 'habito', options: [
         { value: 'habito', label: 'Contador do hábito' },
-        { value: 'manual', label: 'Lançamento manual' }
+        { value: 'manual', label: 'Lançamento manual' },
+        { value: 'livros', label: 'Livros concluídos (Biblioteca)' }
       ] },
       { key: 'habitoId', label: 'Hábito (se origem = hábito)', type: 'select', value: m?.habitoId || '', options: [
         { value: '', label: '— nenhum —' }
       ].concat(d.habitos.map(h => ({ value: h.id, label: h.nome }))) },
-      { key: 'qtdMeta', label: 'Qtd. Meta (alvo mensal)', type: 'number', value: m?.qtdMeta ?? 7 },
+      { key: 'qtdMeta', label: 'Qtd. Meta (alvo mensal; p/ livros: alvo se não houver meta final)', type: 'number', value: m?.qtdMeta ?? 7 },
       { key: 'mes', label: 'Mês (AAAA-MM)', value: m?.mes || chaveHoje().slice(0, 7), placeholder: '2026-12' },
       { key: 'projetoId', label: 'Projeto', type: 'select', value: m?.projetoId || '', options: [{ value: '', label: '—' }].concat(d.projetos.map(p => ({ value: p.id, label: p.nome }))) },
       { key: 'tipo', label: 'Tipo', value: m?.tipo || '' },
       { key: 'recompensa', label: 'Recompensa', value: m?.recompensa || '' },
-      { key: 'metaFinal', label: 'Meta final (ex.: 300 páginas; 0 = sem objetivo final)',
+      { key: 'metaFinal', label: 'Meta final (ex.: 300 páginas ou 36 livros; 0 = sem objetivo final)',
         type: 'number', value: m?.metaFinal ?? 0 },
       { key: 'dataInicio', label: 'Data de início do acumulado (AAAA-MM-DD)', type: 'date',
-        value: m?.dataInicio || (m?.mes ? m.mes + '-01' : chaveHoje().slice(0, 7) + '-01') }
+        value: m?.dataInicio || (m?.mes ? m.mes + '-01' : chaveHoje().slice(0, 7) + '-01') },
+      { key: 'dataFim', label: 'Prazo final da meta (AAAA-MM-DD) — usado pelas metas de livros', type: 'date',
+        value: m?.dataFim || '' }
     ];
     new FormModal(this.app, m ? 'Editar meta' : 'Nova meta', campos, async v => {
       const origem = v.origem || 'habito';
-      const habitoId = origem === 'manual' ? '' : String(v.habitoId || '');
+      const habitoId = origem === 'manual' || origem === 'livros' ? '' : String(v.habitoId || '');
       const metaFinal = Number(v.metaFinal) || 0;
       const dataInicio = v.dataInicio || (v.mes ? v.mes + '-01' : chaveHoje().slice(0, 7) + '-01');
+      const dataFim = v.dataFim || '';
       const idMeta = m ? m.id : uid('meta');
       const novaMeta = {
         nome: v.nome, origem, habitoId, qtdMeta: Number(v.qtdMeta), mes: v.mes,
         qtdMetaAuto: false, ano: Number(String(v.mes).slice(0, 4)),
         projetoId: v.projetoId, tipo: v.tipo, recompensa: v.recompensa,
-        metaFinal, dataInicio
+        metaFinal, dataInicio, dataFim
       };
       if (m) {
         Object.assign(m, novaMeta);
@@ -5134,6 +5253,7 @@ class RastreadorPlugin extends Plugin {
       }
       if (m.metaFinal === undefined || m.metaFinal === null) m.metaFinal = 0;
       if (!m.dataInicio) m.dataInicio = m.mes ? m.mes + '-01' : chaveHoje().slice(0, 7) + '-01';
+      if (m.dataFim === undefined || m.dataFim === null) m.dataFim = '';
     }
     const base = dadosPadrao();
     if (!Array.isArray(d.gruposMusculares) || !d.gruposMusculares.length) d.gruposMusculares = base.gruposMusculares;
