@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.2]
+**Progresso mensal x objetivo final nas metas de livros:** o card principal passou a mostrar o progresso do mês (`Qtd. Meta`, ex.: 2 / 3) como em qualquer meta, enquanto o objetivo da janela (`Meta final`, ex.: 1 / 36) aparece na seção "Objetivo final" com o texto `· janela início → prazo final`. Antes o card principal usava a Meta final como alvo, o que confundia com o campo mensal. O detalhe agora lista os livros concluídos no mês e os da janela, separados.
+
 ## [1.16.1]
 **Livros com data de término mas ainda em leitura não contam:** a contagem de livros concluídos aceitava qualquer nota com `Data de Término` preenchida, mesmo com páginas incompletas (ex.: "Examine as Escrituras" com 103/365 e data de previsão 2026-12-31 aparecia como concluído, somando 2 enquanto a Biblioteca mostrava 1). Agora só conta livro com páginas ≥ total; sem páginas totais, apenas a data explícita vale. `teste-meta-livros.js` ganhou o caso.
 

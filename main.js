@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.1';
+const VERSAO = '1.16.2';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -372,9 +372,14 @@ function alvoLivros(meta) {
   return Number(meta.metaFinal) || Number(meta.qtdMeta) || 1;
 }
 function calcMetaFinal(d, meta) {
-  if (meta.origem === 'livros') return null; // a meta de livros já mostra o objetivo inteiro no card principal
   const alvo = Number(meta.metaFinal) || 0;
   if (!alvo) return null;
+  if (meta.origem === 'livros') {
+    // Livros: conta os concluídos dentro da janela (início → prazo final).
+    const feito = livrosDaJanela(meta).length;
+    const cru = Math.round(feito / alvo * 100);
+    return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
+  }
   const inicio = meta.dataInicio || (meta.mes ? meta.mes + '-01' : chaveHoje().slice(0, 7) + '-01');
   const feito = mesesDesde(inicio, chaveHoje())
     .reduce((s, mes) => s + feitoMetaNoMes(d, meta, mes), 0);
@@ -382,14 +387,6 @@ function calcMetaFinal(d, meta) {
   return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
 }
 function calcMeta(d, meta, mes) {
-  // Meta de livros: o progresso vem dos livros concluídos da Biblioteca
-  // dentro da janela (data de início → prazo final), não dos registros diários.
-  if (meta.origem === 'livros') {
-    const feito = livrosDaJanela(meta).length;
-    const alvo = alvoLivros(meta);
-    const cru = Math.round((feito / alvo) * 100);
-    return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
-  }
   // A meta é única e serve para todos os meses. O progresso que interessa é
   // sempre o do mês corrente — obtido dos registros diários do hábito.
   const feito = feitoMetaNoMes(d, meta, mes || chaveHoje().slice(0, 7));
@@ -1864,9 +1861,8 @@ class MetaModal extends RhModal {
     cabecalho.createEl('span', { cls: 'rh-grande', text: calc.pct + '%' });
     cabecalho.createEl('span', {
       cls: 'rh-card-sub',
-      text: meta.origem === 'livros'
-        ? calc.feito + ' / ' + calc.alvo + ' livros · janela ' + (meta.dataInicio || 'início') + ' → ' + (meta.dataFim || 'hoje')
-        : calc.feito + ' / ' + calc.alvo + ' · mês ' + (meta.mes || '—')
+      text: calc.feito + ' / ' + calc.alvo + ' · mês ' + (meta.mes || '—') +
+        (meta.origem === 'livros' ? ' (livros no mês)' : '')
     });
     if (calc.atingida) cabecalho.createEl('span', { cls: 'rh-status ok', text: '🎯 META ATINGIDA' });
     const barra = contentEl.createDiv({ cls: 'rh-barra' });
@@ -1880,8 +1876,11 @@ class MetaModal extends RhModal {
       topoFinal.createEl('span', { cls: 'rh-grande', text: finalCalc.pct + '%' });
       topoFinal.createEl('span', {
         cls: 'rh-card-sub',
-        text: finalCalc.feito + ' / ' + finalCalc.alvo + ' desde ' +
-          (meta.dataInicio || (meta.mes ? meta.mes + '-01' : '—'))
+        text: meta.origem === 'livros'
+          ? finalCalc.feito + ' / ' + finalCalc.alvo + ' · janela ' +
+            (meta.dataInicio || 'início') + ' → ' + (meta.dataFim || 'hoje')
+          : finalCalc.feito + ' / ' + finalCalc.alvo + ' desde ' +
+            (meta.dataInicio || (meta.mes ? meta.mes + '-01' : '—'))
       });
       if (finalCalc.atingida) topoFinal.createEl('span', { cls: 'rh-status ok', text: '🎯 FINALIZADO' });
       const barraFinal = contentEl.createDiv({ cls: 'rh-barra' });
@@ -1912,6 +1911,14 @@ class MetaModal extends RhModal {
     for (const [rotulo, valor] of linhas) new Setting(contentEl).setName(rotulo).setDesc(valor);
 
     if (meta.origem === 'livros') {
+      const mesChave = meta.mes || chaveHoje().slice(0, 7);
+      const noMes = livrosNoMes(mesChave);
+      contentEl.createEl('h3', { text: 'Livros concluídos no mês (' + mesChave + ')' });
+      if (!noMes.length) contentEl.createEl('p', { cls: 'rh-card-sub', text: 'Nenhum livro concluído neste mês ainda.' });
+      for (const l of noMes) {
+        const linhaMes = contentEl.createDiv({ cls: 'rh-pop-linha feito' });
+        linhaMes.createEl('span', { text: l.data + ' · ' + l.titulo });
+      }
       contentEl.createEl('h3', { text: 'Livros concluídos na janela' });
       const naJanela = livrosDaJanela(meta);
       if (!naJanela.length) {
