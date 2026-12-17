@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.15.3';
+const VERSAO = '1.15.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -115,6 +115,9 @@ function dadosPadrao() {
       somVolume: 60,
       taskForgeAtivo: true,
       taskForgeHora: '08:00',
+      bibliotecaAtivo: true,
+      bibliotecaHabito: 'leituraLivros',
+      bibliotecaBase: {},
       tema: 'padrao',
       xpTarefaCalendario: 15
     },
@@ -4417,6 +4420,44 @@ class RastreadorView extends ItemView {
     tfCard.appendChild(el('div', 'rh-card-sub', 'Arquivo (pasta que o TaskForge lê): ' + this.plugin.caminhoTaskForge()));
     this.conteudo.appendChild(tfCard);
 
+    // ---- Biblioteca (páginas lidas) ----
+    const bibCard = this.cartao('📚 Biblioteca (páginas lidas)',
+      'Cada páginas registrada no plugin Biblioteca entra no hábito de leitura, no dia em que você leu');
+    const bibLinha = el('label', 'rh-check-linha');
+    const bibCb = el('input');
+    bibCb.type = 'checkbox';
+    bibCb.checked = d.settings.bibliotecaAtivo !== false;
+    bibCb.addEventListener('change', async () => {
+      d.settings.bibliotecaAtivo = bibCb.checked;
+      await this.salvar();
+      this.refresh();
+    });
+    bibLinha.append(bibCb, document.createTextNode(' Sincronizar páginas lidas da Biblioteca'));
+    bibCard.appendChild(bibLinha);
+    const bibHabitoLinha = el('label', 'rh-check-linha');
+    bibHabitoLinha.append(document.createTextNode('Hábito que recebe as páginas: '));
+    const bibSel = el('select', 'rh-tf-hora');
+    for (const h of (d.habitos || [])) {
+      const op = el('option', '', h.nome); op.value = h.id;
+      bibSel.appendChild(op);
+    }
+    bibSel.value = d.settings.bibliotecaHabito || 'leituraLivros';
+    bibSel.addEventListener('change', async () => {
+      d.settings.bibliotecaHabito = bibSel.value;
+      await this.salvar();
+    });
+    bibHabitoLinha.appendChild(bibSel);
+    bibCard.appendChild(bibHabitoLinha);
+    bibCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
+      const importadas = await this.plugin.sincronizarBiblioteca();
+      notificar(importadas ? '📚 Biblioteca: +' + importadas + ' página(s) no hábito de leitura' : '📚 Biblioteca: nada novo para importar');
+      this.refresh();
+    }));
+    const totalImportado = Object.values(d.settings.bibliotecaBase || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+    bibCard.appendChild(el('div', 'rh-card-sub',
+      'Soma as páginas por dia (data local) e marca o hábito junto. Importar de novo não duplica; desfazer na Biblioteca desconta aqui também. Já importadas: ' + totalImportado + ' página(s).'));
+    this.conteudo.appendChild(bibCard);
+
     // ---- Dados e backups ----
     const dadosCard = this.cartao('Dados e backups', 'Tudo fica em data.json dentro da pasta do plugin');
     dadosCard.appendChild(this.botao('💾 Criar backup agora', '', () => this.plugin.criarBackup('manual')));
@@ -4459,6 +4500,7 @@ class RastreadorView extends ItemView {
       '📅 Full Calendar (Remastered) — o RANK UP lê as tarefas da Agenda pela API: a Quest de Tarefas aparece na aba Hoje (inclusive recorrentes, em cada data certa) e cada conclusão soma XP no jogo. A conexão é feita pelo botão na própria Quest de Tarefas.',
       '✅ TaskNotes — é onde você cria as suas tarefas, inclusive as recorrentes. Com a Agenda do TaskNotes visível no Full Calendar, o RANK UP importa as tarefas e contabiliza as concluídas aqui.',
       '🗂 TaskForge — ponte opcional da Quest Diária: o RANK UP mantém o arquivo TaskNotes/Tasks/TaskForge - Tarefas.md só com os hábitos (a volta também é só para hábitos).',
+      '📚 Biblioteca — ponte de leitura: as páginas registradas em cada sessão entram no hábito de leitura do RANK UP, somadas por dia (desfazer na Biblioteca também desconta).',
       '📦 BRAT — serve só para instalar e atualizar o RANK UP a partir do GitHub (oodeus369-byte/rank-up); ele não entra no jogo.'
     ];
     for (const item of itensConjunto) conjunto.appendChild(el('div', 'rh-card-sub', '▸ ' + item));
@@ -4963,6 +5005,7 @@ class RastreadorPlugin extends Plugin {
     }
     try { await this.sincronizarICS(); } catch (e) { console.warn('RANK UP: ICS no load:', e); }
     try { await this.sincronizarTaskForge(); } catch (e) { console.warn('RANK UP: TaskForge no load:', e); }
+    try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no load:', e); }
     try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
 
@@ -4974,6 +5017,13 @@ class RastreadorPlugin extends Plugin {
       callback: async () => {
         const ok = await this.sincronizarTaskForge();
         notificar(ok ? 'Conclusões do TaskForge importadas para o Rastreador' : 'Arquivo do TaskForge sincronizado');
+      }
+    });
+    this.addCommand({
+      id: 'sincronizar-biblioteca', name: 'Sincronizar páginas lidas da Biblioteca',
+      callback: async () => {
+        const n = await this.sincronizarBiblioteca();
+        notificar(n ? '📚 Biblioteca: +' + n + ' página(s) importada(s)' : '📚 Biblioteca sincronizada (nada novo)');
       }
     });
     this.addCommand({
@@ -5038,6 +5088,9 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.metaTreinosSemana === undefined) d.settings.metaTreinosSemana = 3;
     if (d.settings.taskForgeAtivo === undefined) d.settings.taskForgeAtivo = true;
     if (d.settings.taskForgeHora === undefined) d.settings.taskForgeHora = '08:00';
+    if (d.settings.bibliotecaAtivo === undefined) d.settings.bibliotecaAtivo = true;
+    if (!d.settings.bibliotecaHabito) d.settings.bibliotecaHabito = 'leituraLivros';
+    if (!d.settings.bibliotecaBase || typeof d.settings.bibliotecaBase !== 'object') d.settings.bibliotecaBase = {};
     if (!d.settings.tema) d.settings.tema = 'padrao';
     if (d.settings.xpTarefaCalendario === undefined) d.settings.xpTarefaCalendario = 15;
     if (!Array.isArray(d.tarefasCalendario)) d.tarefasCalendario = [];
@@ -5121,6 +5174,7 @@ class RastreadorPlugin extends Plugin {
     if (this.dados.settings.autoBackup && this._saves % 10 === 0) await this.criarBackup('automatico', true);
     await this.sincronizarICS();
     await this.sincronizarTaskForge();
+    try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no salvar:', e); }
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
       if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
     }
@@ -5180,6 +5234,74 @@ class RastreadorPlugin extends Plugin {
     return taskForgeCaminho();
   }
   /* Registro rápido: um clique registra o treino de hoje E marca Calistenia */
+  /* -------------------- Ponte com a Biblioteca (páginas lidas) -------------------- */
+  /* A Biblioteca grava cada sessão de leitura em data.json do próprio plugin:
+     { caminho, livro, paginas, antes, depois, data(ISO) }. Aqui as páginas são
+     agrupadas por dia LOCAL e somadas ao hábito de leitura escolhido em
+     settings.bibliotecaHabito. A base (settings.bibliotecaBase) guarda o total
+     já importado por dia: importar de novo não duplica, e desfazer na
+     Biblioteca (que remove a sessão) desconta aqui também. Dias que saíram
+     da lista de sessões (limite de 500) não são descontados. */
+  caminhoBiblioteca() {
+    return '.obsidian/plugins/biblioteca-odeus/data.json';
+  }
+  async sincronizarBiblioteca() {
+    const d = this.dados;
+    if (d.settings.bibliotecaAtivo === false) return 0;
+    if (this._bibSincronizando) return 0;
+    this._bibSincronizando = true;
+    try {
+      let texto = '';
+      try { texto = await this.app.vault.adapter.read(this.caminhoBiblioteca()); } catch (e) { return 0; }
+      let sessoes = [];
+      try {
+        const obj = JSON.parse(texto);
+        sessoes = Array.isArray(obj && obj.sessoes) ? obj.sessoes : [];
+      } catch (e) { return 0; }
+      const totais = {};
+      for (const s of sessoes) {
+        const paginas = Number(s && s.paginas) || 0;
+        const quando = s && s.data ? new Date(s.data) : null;
+        if (!paginas || !quando || isNaN(quando.getTime())) continue;
+        const dia = chaveHoje(quando);
+        totais[dia] = (totais[dia] || 0) + paginas;
+      }
+      const habitoId = d.settings.bibliotecaHabito || 'leituraLivros';
+      const habito = (d.habitos || []).find(h => h.id === habitoId);
+      if (!habito) return 0;
+      const base = d.settings.bibliotecaBase && typeof d.settings.bibliotecaBase === 'object'
+        ? d.settings.bibliotecaBase : {};
+      let mudou = false;
+      let importadas = 0;
+      for (const [dia, total] of Object.entries(totais)) {
+        const importado = Number(base[dia]) || 0;
+        const delta = total - importado;
+        if (!delta) continue;
+        if (!d.registroDiario[dia]) d.registroDiario[dia] = {};
+        const atual = Number(d.registroDiario[dia][habitoId]) || 0;
+        const novo = Math.max(0, atual + delta);
+        base[dia] = total;
+        mudou = true;
+        if (novo === atual) continue;
+        d.registroDiario[dia][habitoId] = novo;
+        this.incrementarTarefa(habitoId, novo - atual);
+        if (delta > 0) importadas += delta;
+      }
+      if (mudou) {
+        d.settings.bibliotecaBase = base;
+        d.atualizadoEm = new Date().toISOString();
+        if (typeof window !== 'undefined') window._rhDados = d;
+        await this.saveData(d);
+        await this.verificarSistema();
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+          if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
+        }
+      }
+      return importadas;
+    } finally {
+      this._bibSincronizando = false;
+    }
+  }
   async registrarTreinoHoje() {
     const d = this.dados;
     const hoje = chaveHoje();

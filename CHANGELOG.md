@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.15.4]
+**Ponte com a Biblioteca (páginas lidas):** novo `sincronizarBiblioteca()` lê as sessões de leitura gravadas pelo plugin Biblioteca (`.obsidian/plugins/biblioteca-odeus/data.json`), agrupa as páginas por dia **local** (as sessões gravam ISO em UTC) e soma no hábito de leitura (`settings.bibliotecaHabito`, padrão `leituraLivros`) em `registroDiario[dia][hábito]` — o hábito fica marcado junto, sem você ter de marcar e digitar as páginas de novo. A base `settings.bibliotecaBase` (total já importado por dia) torna a importação idempotente: sincronizar de novo não duplica, desfazer na Biblioteca desconta aqui também, e dias que saíram da lista de sessões (limite de 500) não são descontados. Roda no carregamento, a cada salvamento, pelo cartão novo em Ajustes (liga/desliga, escolha do hábito, "Sincronizar agora") e pelo comando "Sincronizar páginas lidas da Biblioteca". Nova suíte `teste-biblioteca.js` (32 no total).
+
 ## [1.15.3]
 **Capa em vídeo (loop mudo):** as capas de pilar/meta/projeto agora aceitam, além de imagem e GIF, vídeo curto (`.mp4`/`.webm`/`.mov`/`.m4v`). Novo tipo `capa` em `anexarArquivo` (`accept` de imagem + vídeo; vídeo é salvo em `Mídias/Vídeos`, imagem continua em `Mídias/Imagens` — a pasta é decidida pela extensão, não pelo tipo). Helpers `ehVideoCapa` (detecta por extensão) e `criarCapa` (monta `<video autoplay loop muted playsinline>` ou `<img>` conforme o formato) substituem todos os pontos de exibição: banner dos pilares na aba Hoje, detalhe do pilar/meta/projeto e o `colarCapa` dos cards. O vídeo toca sozinho em loop, mudo e sem controles; `pointer-events: none` no CSS mantém o card/botão clicável por cima do vídeo. Botões de capa passaram a dizer "📷 Anexar/trocar capa (imagem/GIF/vídeo)". Suíte `teste-capa-pilar.js` ampliada (imagem e vídeo em runtime); total de 31 suítes verdes.
 
