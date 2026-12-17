@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.15.4';
+const VERSAO = '1.15.5';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4422,7 +4422,7 @@ class RastreadorView extends ItemView {
 
     // ---- Biblioteca (páginas lidas) ----
     const bibCard = this.cartao('📚 Biblioteca (páginas lidas)',
-      'Cada páginas registrada no plugin Biblioteca entra no hábito de leitura, no dia em que você leu');
+      'Cada página registrada no plugin Biblioteca entra no hábito de leitura, no dia em que você leu — sozinho, a cada 15 segundos');
     const bibLinha = el('label', 'rh-check-linha');
     const bibCb = el('input');
     bibCb.type = 'checkbox';
@@ -4455,7 +4455,7 @@ class RastreadorView extends ItemView {
     }));
     const totalImportado = Object.values(d.settings.bibliotecaBase || {}).reduce((s, v) => s + (Number(v) || 0), 0);
     bibCard.appendChild(el('div', 'rh-card-sub',
-      'Soma as páginas por dia (data local) e marca o hábito junto. Importar de novo não duplica; desfazer na Biblioteca desconta aqui também. Já importadas: ' + totalImportado + ' página(s).'));
+      'Sincroniza sozinho: assim que a Biblioteca muda, as páginas entram aqui. Importar de novo não duplica; desfazer na Biblioteca desconta aqui também. Já importadas: ' + totalImportado + ' página(s).'));
     this.conteudo.appendChild(bibCard);
 
     // ---- Dados e backups ----
@@ -5008,6 +5008,7 @@ class RastreadorPlugin extends Plugin {
     try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no load:', e); }
     try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
+    this.registrarObservadorBiblioteca();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
     this.addRibbonIcon('swords', 'RANK UP', () => this.abrir());
@@ -5245,6 +5246,23 @@ class RastreadorPlugin extends Plugin {
   caminhoBiblioteca() {
     return '.obsidian/plugins/biblioteca-odeus/data.json';
   }
+  /* Uma passada do observador: lê o data.json da Biblioteca e, se o conteúdo
+     mudou desde a última leitura, importa na hora. O data.json fica numa
+     pasta oculta (.obsidian), então o cofre não dispara evento de mudança
+     nele como no TaskForge — daí a verificação periódica em vez de evento. */
+  async verificarBiblioteca() {
+    let texto = '';
+    try { texto = await this.app.vault.adapter.read(this.caminhoBiblioteca()); } catch (e) { return 0; }
+    if (this._bibUltimoTexto === undefined) { this._bibUltimoTexto = texto; return 0; }
+    if (texto === this._bibUltimoTexto) return 0;
+    this._bibUltimoTexto = texto;
+    return await this.sincronizarBiblioteca();
+  }
+  registrarObservadorBiblioteca() {
+    this.verificarBiblioteca();
+    // 15s: arquivo minúsculo e leitura local — custo desprezível.
+    this.registerInterval(setInterval(() => { this.verificarBiblioteca(); }, 15000));
+  }
   async sincronizarBiblioteca() {
     const d = this.dados;
     if (d.settings.bibliotecaAtivo === false) return 0;
@@ -5253,6 +5271,9 @@ class RastreadorPlugin extends Plugin {
     try {
       let texto = '';
       try { texto = await this.app.vault.adapter.read(this.caminhoBiblioteca()); } catch (e) { return 0; }
+      // Guarda o que foi lido: o observador periódico compara com isto e só
+      // sincroniza quando a Biblioteca realmente mudar algo.
+      this._bibUltimoTexto = texto;
       let sessoes = [];
       try {
         const obj = JSON.parse(texto);
