@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.8';
+const VERSAO = '1.16.9';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4472,7 +4472,10 @@ class RastreadorView extends ItemView {
       const cardBalanco = this.cartao('🧾 Balanço anual',
         'A vistoria do ano: abra um ano para ver desempenho, metas e gráficos');
       const gradeAnos = el('div', 'rh-grade');
-      for (const anoB of anos) {
+      // Só os 3 anos mais recentes; o resto fica oculto até clicar nas reticências
+      const mostrarTodos = this.balancoMostrarTodos === true;
+      const anosVisiveis = mostrarTodos ? anos : anos.slice(0, 3);
+      for (const anoB of anosVisiveis) {
         const r = this.resumoAno(anoB);
         const c = el('div', 'rh-card rh-card-clicavel rh-ano-balanco');
         c.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + anoB));
@@ -4483,6 +4486,11 @@ class RastreadorView extends ItemView {
         gradeAnos.appendChild(c);
       }
       cardBalanco.appendChild(gradeAnos);
+      if (anos.length > 3) {
+        cardBalanco.appendChild(this.botao(
+          mostrarTodos ? '▴ Mostrar menos' : '… ver todos os ' + anos.length + ' anos', '',
+          () => { this.balancoMostrarTodos = !mostrarTodos; this.refresh(); }));
+      }
       this.conteudo.appendChild(cardBalanco);
     }
 

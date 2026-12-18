@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.9]
+**Balanço anual com os 3 anos mais recentes:** o card "🧾 Balanço anual" agora mostra só os **3 anos mais recentes**; quando existem mais, aparece o botão "… ver todos os N anos" (reticências de continuação) que revela todos os balanços, e "▴ Mostrar menos" para recolher. Pensando no longo prazo: daqui a 20–30 anos o Histórico não fica com uma lista gigante de anos por padrão. Suíte `teste-balanco-anual.js` ampliada.
+
 ## [1.16.8]
 **Balanço anual no Histórico:** a aba Histórico ganhou o "🧾 Balanço anual" — um card por ano com dados (`anosComDados`: registros diários, metas, treinos e tarefas do calendário) mostrando XP, dias ativos, metas 🏆/💀 e treinos. Clicar troca a tela (navegação interna, com "← Voltar para o histórico") e abre a vistoria do ano: rank do ano pela conclusão média, conclusão média, XP do ano (`resumoAno` = hábitos por dia + tarefas do calendário + recompensas/penalidades de prazo), dias ativos, metas do ano (pela data de início, com resultado), treinos e melhor mês; gráficos de barras de XP por mês e dias ativos por mês (`barrasDoAno`); e a lista das metas do ano com 🏆 cumprida, 💀 fracassada ou ⏳ em andamento. Tudo derivado dos dados existentes, sem armazenamento extra. Nova suíte `teste-balanco-anual.js`.
 
