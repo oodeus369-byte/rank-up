@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.3';
+const VERSAO = '1.16.4';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -386,6 +386,30 @@ function calcMetaFinal(d, meta) {
   const cru = Math.round(feito / alvo * 100);
   return { feito, alvo, cru, pct: Math.max(0, Math.min(100, cru)), atingida: feito >= alvo };
 }
+/* Avalia uma meta no momento de arquivar: cumprida (sucesso) ou não (fracasso).
+   Se houver Meta final, é ela que decide (o objetivo real); senão, o alvo mensal. */
+function avaliarMeta(d, meta) {
+  const finalCalc = calcMetaFinal(d, meta);
+  const calc = calcMeta(d, meta);
+  const atingida = finalCalc ? finalCalc.atingida : calc.atingida;
+  return atingida ? 'sucesso' : 'fracasso';
+}
+/* Arquiva/desarquiva uma meta pelo checkbox (card) ou toggle (detalhe).
+   Arquivada: sai do progresso do projeto e ganha selo do resultado. */
+async function definirConclusaoMeta(plugin, meta, concluida) {
+  meta.concluida = !!concluida;
+  if (meta.concluida) {
+    meta.concluidaEm = chaveHoje();
+    meta.resultado = avaliarMeta(plugin.dados, meta);
+    notificar(meta.resultado === 'sucesso'
+      ? '🏆 Meta cumprida e arquivada: ' + meta.nome
+      : '💀 Meta arquivada como fracassada: ' + meta.nome);
+  } else {
+    meta.concluidaEm = '';
+    meta.resultado = '';
+  }
+  await plugin.salvar();
+}
 function calcMeta(d, meta, mes) {
   // A meta é única e serve para todos os meses. O progresso que interessa é
   // sempre o do mês corrente — obtido dos registros diários do hábito.
@@ -425,22 +449,35 @@ function gruposPeriodos(meses, passo) {
 function metasDoProjeto(d, projeto) {
   return (projeto.metaIds || []).map(id => d.metas.find(m => m.id === id)).filter(Boolean);
 }
+/* Meta arquivada (concluída): não conta mais no progresso de projeto/pilar.
+   Se o projeto só tem metas arquivadas, ele conta como concluído (100%). */
+function metasAtivas(metas) {
+  return metas.filter(m => !m.concluida);
+}
+function progressoDasMetas(d, metas, mes) {
+  if (!metas.length) return 0;
+  const ativas = metasAtivas(metas);
+  if (!ativas.length) return 100;
+  return Math.round(ativas.reduce((s, m) => s + calcMeta(d, m, mes).cru, 0) / ativas.length);
+}
 function calcProjeto(d, projeto) {
   const metas = metasDoProjeto(d, projeto);
-  const cru = metas.length ? Math.round(metas.reduce((s, m) => s + calcMeta(d, m).cru, 0) / metas.length) : 0;
+  const cru = progressoDasMetas(d, metas);
   return { metas, cru, pct: Math.max(0, Math.min(100, cru)) };
 }
 function pctProjetoNoPeriodo(d, projeto, meses) {
   const metas = metasDoProjeto(d, projeto);
   if (!metas.length) return 0;
-  return Math.round(metas.reduce((s, m) => s + pctPeriodoMeta(d, m, meses), 0) / metas.length);
+  const ativas = metasAtivas(metas);
+  if (!ativas.length) return 100;
+  return Math.round(ativas.reduce((s, m) => s + pctPeriodoMeta(d, m, meses), 0) / ativas.length);
 }
 function calcPilarNoMes(d, pilar, mes) {
   const mesAtual = mes || chaveHoje().slice(0, 7);
   const progressoProjeto = p => {
     const metas = metasDoProjeto(d, p);
     if (!metas.length) return 0;
-    const cru = Math.round(metas.reduce((s, m) => s + calcMeta(d, m, mesAtual).cru, 0) / metas.length);
+    const cru = progressoDasMetas(d, metas, mesAtual);
     return Math.max(0, Math.min(100, cru));
   };
   const projetos = (pilar.projetoIds || []).map(id => d.projetos.find(p => p.id === id)).filter(Boolean);
@@ -1982,6 +2019,18 @@ class MetaModal extends RhModal {
     if (meta.origem !== 'livros') this.adicionarHistoricoMensal(contentEl, meta, d);
 
     new Setting(contentEl)
+      .setName('Meta concluída (arquivar)')
+      .setDesc(meta.concluida
+        ? 'Arquivada em ' + (meta.concluidaEm || '—') + ' · ' +
+          (meta.resultado === 'sucesso' ? '🏆 cumprida' : '💀 fracassada') +
+          ' · fora do progresso do projeto'
+        : 'Marque quando não for mais trabalhar nela: sai do progresso e recebe o selo de cumprida ou fracassada')
+      .addToggle(t => t.setValue(!!meta.concluida).onChange(async valor => {
+        await definirConclusaoMeta(this.view.plugin, meta, valor);
+        this.onOpen();
+      }));
+
+    new Setting(contentEl)
       .addButton(b => b.setButtonText('📷 Anexar/trocar capa (imagem/vídeo)').onClick(() => {
         this.view.plugin.anexarArquivo('capa', meta, 'capa', () => this.onOpen());
       }))
@@ -3495,7 +3544,9 @@ class RastreadorView extends ItemView {
       const secao = el('div', 'rh-secao');
       secao.appendChild(el('div', 'rh-secao-titulo', '📁 ' + (projeto?.nome || 'Sem projeto')));
       const grade = el('div', 'rh-grade');
-      for (const meta of metas) {
+      // Ativas primeiro, arquivadas (concluídas) por último na seção
+      const metasOrdenadas = metas.slice().sort((a, b) => Number(!!a.concluida) - Number(!!b.concluida));
+      for (const meta of metasOrdenadas) {
         const calc = calcMeta(d, meta);
         const origemNome = meta.origem === 'manual'
           ? 'manual'
@@ -3507,6 +3558,7 @@ class RastreadorView extends ItemView {
           : (meta.mes ? formatar(meta.mes + '-01', { month: 'long', year: 'numeric' }) : 'sem mês');
         const m = this.cartao(meta.nome, periodoTexto + ' · origem: ' + origemNome);
         m.colarCapa(meta.capa);
+        if (meta.concluida) m.classList.add('rh-card-arquivada');
         m.classList.add('rh-card-clicavel');
         m.title = 'Clique para abrir os detalhes desta meta';
         m.addEventListener('click', () => new MetaModal(this.app, meta, this).open());
@@ -3524,6 +3576,12 @@ class RastreadorView extends ItemView {
           m.appendChild(gate);
         }
         if (calc.atingida) m.appendChild(el('span', 'rh-status ok', '🎯 META ATINGIDA'));
+        if (meta.concluida) {
+          const selo = el('span', 'rh-status ' + (meta.resultado === 'sucesso' ? 'ok' : 'ruim'),
+            meta.resultado === 'sucesso' ? '🏆 CUMPRIDA' : '💀 FRACASSADA');
+          selo.title = 'Meta arquivada em ' + (meta.concluidaEm || '—') + ' · fora do progresso do projeto';
+          m.appendChild(selo);
+        }
         const finalCalc = calcMetaFinal(d, meta);
         if (finalCalc) {
           m.appendChild(el('span', 'rh-tag',
@@ -3532,6 +3590,19 @@ class RastreadorView extends ItemView {
         }
         const rodape = el('div', 'rh-rodape');
         rodape.appendChild(el('span', 'rh-tag', meta.tipo || 'meta mensal'));
+        // Concluir = arquivar: ganha selo de cumprida/fracassada e sai do progresso
+        const caixaConcluir = el('label', 'rh-meta-concluir');
+        const cbConcluir = el('input');
+        cbConcluir.type = 'checkbox';
+        cbConcluir.checked = !!meta.concluida;
+        caixaConcluir.append(cbConcluir, document.createTextNode(' Concluída'));
+        caixaConcluir.addEventListener('click', e => e.stopPropagation());
+        cbConcluir.addEventListener('change', async e => {
+          e.stopPropagation();
+          await definirConclusaoMeta(this.plugin, meta, cbConcluir.checked);
+          this.refresh();
+        });
+        rodape.appendChild(caixaConcluir);
         if (meta.origem === 'manual') {
           rodape.appendChild(this.botao('＋ Lançar', 'primario', e => {
             e.stopPropagation();

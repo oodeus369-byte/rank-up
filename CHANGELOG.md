@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.4]
+**Metas concluídas (arquivamento):** metas agora podem ser concluídas e arquivadas — checkbox "Concluída" no card da meta e toggle "Meta concluída (arquivar)" no detalhe. Ao arquivar, o plugin avalia a meta naquele momento e guarda o resultado: 🏆 CUMPRIDA (sucesso) quando o alvo foi atingido — a Meta final decide quando existe, senão o alvo mensal — ou 💀 FRACASSADA quando não foi. A meta arquivada fica esmaecida, com o título riscado e o selo do resultado, ordenada por último na seção do projeto. Arquivadas saem do progresso: `progressoDasMetas` (usada por `calcProjeto`, `calcPilarNoMes` e `pctProjetoNoPeriodo`) ignora metas concluídas; se todas as metas de um projeto forem arquivadas, ele conta 100%. Desmarcar reativa a meta e limpa resultado/data. Metas fixas continuam normais (campo ausente = ativa). Nova suíte `teste-meta-arquivada.js` (15 checks).
+
 ## [1.16.3]
 **Desfazer tudo na Biblioteca desconta do hábito:** a ponte só reconciliava dias que ainda tinham sessão; quando todas as sessões de um dia eram desfeitas, o dia sumia da lista e as páginas já importadas ficavam no hábito de leitura (a meta "Leitura de livros" continuava em 100% depois do desfazer). Agora dias presentes em `bibliotecaBase` e ausentes das sessões são zerados: o importado é subtraído do registro diário e a entrada da base é limpa. Ficam protegidos só os dias anteriores à sessão mais antiga, que podem ter saído pelo limite de 500 sessões. Suíte nova `teste-biblioteca-reconcile.js` (casos L e M).
 

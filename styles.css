@@ -2481,6 +2481,18 @@ video.rh-detalhe-capa {
   pointer-events: none;
 }
 
+/* Meta concluída/arquivada: esmaecida e riscada, fora do progresso do projeto */
+.rh-card-arquivada { opacity: .55; }
+.rh-card-arquivada .rh-card-titulo { text-decoration: line-through; }
+.rh-meta-concluir {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--text-muted); cursor: pointer;
+  padding: 2px 6px; border-radius: 5px;
+  border: 1px solid var(--background-modifier-border);
+}
+.rh-meta-concluir:hover { border-color: var(--rh-accent, var(--interactive-accent)); color: var(--text-normal); }
+.rh-meta-concluir input { margin: 0; }
+
 /* Modal de confirmação (substitui window.confirm) */
 .rh-confirm-texto { color: var(--text-muted); line-height: 1.5; }
 .rh-confirm-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
