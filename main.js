@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.6';
+const VERSAO = '1.16.7';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3630,23 +3630,23 @@ class RastreadorView extends ItemView {
   /* -------------------- ABA: METAS -------------------- */
   renderMetas() {
     const d = this.dados();
+    // Tela do arquivo: substitui a lista ativa (volta pelo botão)
+    if (this.metasArquivadasAbertas) return this.renderMetasArquivadas(d);
     const sistema = d.settings.sistemaAtivo !== false;
     const card = this.cartao(sistema ? 'Metas · Portões' : 'Metas',
       sistema
         ? 'Cada meta é um PORTÃO: rank pela Qtd. Meta · abrir = progresso · conquistar vale ' + (Number(d.settings.xpMeta) || 100) + ' XP'
         : 'Alvo mensal (Qtd. Meta) · Qtd. Feito vem do hábito ou de lançamento manual');
     card.appendChild(this.botao('＋ Nova meta', 'primario', () => this.modalMeta()));
-    // Arquivadas ficam fora da lista principal (num toggle próprio) pra não
+    // Arquivadas ficam numa tela própria (dentro da mesma aba), pra não
     // poluir as metas em andamento.
     const ativas = d.metas.filter(m => !m.concluida);
     const arquivadas = d.metas.filter(m => m.concluida);
     if (arquivadas.length) {
-      card.appendChild(this.botao(
-        (this.metasArquivadasAbertas ? '▾' : '▸') + ' 📦 Arquivadas (' + arquivadas.length + ')', '',
-        () => {
-          this.metasArquivadasAbertas = !this.metasArquivadasAbertas;
-          this.refresh();
-        }));
+      card.appendChild(this.botao('📦 Arquivadas (' + arquivadas.length + ')', '', () => {
+        this.metasArquivadasAbertas = true;
+        this.refresh();
+      }));
     }
     const agrupados = {};
     for (const m of ativas) {
@@ -3789,42 +3789,49 @@ class RastreadorView extends ItemView {
       secao.appendChild(grade);
       card.appendChild(secao);
     }
-    // ---- Arquivo de metas (separado por ano, fora da lista principal) ----
-    if (this.metasArquivadasAbertas && arquivadas.length) {
-      const porAno = {};
-      for (const m of arquivadas) {
-        const ano = anoDaMeta(m);
-        (porAno[ano] = porAno[ano] || []).push(m);
+    this.conteudo.appendChild(card);
+  }
+
+  /* Tela do arquivo de metas (a mesma aba, com voltar): agrupa por ano e,
+     dentro do ano, separa cumpridas de fracassadas. */
+  renderMetasArquivadas(d) {
+    const arquivadas = (d.metas || []).filter(m => m.concluida);
+    const card = this.cartao('📦 Metas arquivadas',
+      arquivadas.length + ' meta(s) concluída(s) · agrupadas pelo ano da Data de início');
+    card.appendChild(this.botao('← Voltar para as metas', '', () => {
+      this.metasArquivadasAbertas = false;
+      this.refresh();
+    }));
+    const porAno = {};
+    for (const m of arquivadas) {
+      const ano = anoDaMeta(m);
+      (porAno[ano] = porAno[ano] || []).push(m);
+    }
+    if (!this._anosArquivados) this._anosArquivados = new Set(Object.keys(porAno));
+    for (const ano of Object.keys(porAno).sort().reverse()) {
+      const metasAno = porAno[ano];
+      const cumpridas = metasAno.filter(m => m.resultado === 'sucesso');
+      const fracassadas = metasAno.filter(m => m.resultado !== 'sucesso');
+      const aberto = this._anosArquivados.has(ano);
+      const cardAno = el('div', 'rh-card rh-ano-arquivado rh-card-clicavel' + (aberto ? ' aberto' : ''));
+      cardAno.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + ano + (aberto ? ' ▾' : ' ▸')));
+      cardAno.appendChild(el('div', 'rh-card-sub',
+        metasAno.length + ' meta(s) · 🏆 ' + cumpridas.length + ' cumprida(s) · 💀 ' +
+        fracassadas.length + ' fracassada(s)' + (aberto ? '' : ' · clique para abrir')));
+      cardAno.addEventListener('click', () => {
+        if (this._anosArquivados.has(ano)) this._anosArquivados.delete(ano);
+        else this._anosArquivados.add(ano);
+        this.refresh();
+      });
+      card.appendChild(cardAno);
+      if (!aberto) continue;
+      for (const [titulo, lista] of [['🏆 Concluídas', cumpridas], ['💀 Fracassadas', fracassadas]]) {
+        if (!lista.length) continue;
+        card.appendChild(el('div', 'rh-secao-titulo', titulo + ' (' + lista.length + ')'));
+        const grade = el('div', 'rh-grade rh-grade-arquivadas');
+        for (const meta of lista) grade.appendChild(this.cartaoMetaArquivada(meta));
+        card.appendChild(grade);
       }
-      const secaoArq = el('div', 'rh-secao rh-metas-arquivadas');
-      secaoArq.appendChild(el('div', 'rh-secao-titulo', '📦 Metas arquivadas'));
-      if (!this._anosArquivados) this._anosArquivados = new Set();
-      for (const ano of Object.keys(porAno).sort().reverse()) {
-        const metasAno = porAno[ano];
-        const cumpridas = metasAno.filter(m => m.resultado === 'sucesso');
-        const fracassadas = metasAno.filter(m => m.resultado !== 'sucesso');
-        const aberto = this._anosArquivados.has(ano);
-        const cardAno = el('div', 'rh-card rh-ano-arquivado rh-card-clicavel' + (aberto ? ' aberto' : ''));
-        cardAno.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + ano + (aberto ? ' ▾' : ' ▸')));
-        cardAno.appendChild(el('div', 'rh-card-sub',
-          metasAno.length + ' meta(s) · 🏆 ' + cumpridas.length + ' cumprida(s) · 💀 ' +
-          fracassadas.length + ' fracassada(s)' + (aberto ? '' : ' · clique para abrir')));
-        cardAno.addEventListener('click', () => {
-          if (this._anosArquivados.has(ano)) this._anosArquivados.delete(ano);
-          else this._anosArquivados.add(ano);
-          this.refresh();
-        });
-        secaoArq.appendChild(cardAno);
-        if (!aberto) continue;
-        for (const [titulo, lista] of [['🏆 Concluídas', cumpridas], ['💀 Fracassadas', fracassadas]]) {
-          if (!lista.length) continue;
-          secaoArq.appendChild(el('div', 'rh-secao-titulo', titulo + ' (' + lista.length + ')'));
-          const grade = el('div', 'rh-grade rh-grade-arquivadas');
-          for (const meta of lista) grade.appendChild(this.cartaoMetaArquivada(meta));
-          secaoArq.appendChild(grade);
-        }
-      }
-      card.appendChild(secaoArq);
     }
     this.conteudo.appendChild(card);
   }

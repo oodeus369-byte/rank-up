@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.7]
+**Arquivo de metas vira tela própria:** clicar em "📦 Arquivadas (N)" agora troca a tela dentro da própria aba Metas (não abre mais o arquivo embaixo da lista ativa, que continuava aparecendo). A tela do arquivo (`renderMetasArquivadas`) mostra "← Voltar para as metas" e as metas concluídas agrupadas por ano (pela Data de início), com cada ano aberto por padrão, separadas em 🏆 Concluídas e 💀 Fracassadas. É uma navegação interna do plugin, não uma janela do Obsidian. Suíte `teste-meta-arquivada.js` atualizada.
+
 ## [1.16.6]
 **Arquivo de metas por ano:** metas concluídas saem da lista principal da aba Metas e vão para um arquivo próprio atrás do toggle "📦 Arquivadas (N)" (não poluem mais as metas em andamento). No arquivo, elas são agrupadas em cards por **ano** (`anoDaMeta`: ano da Data de início, que já marca quando começou; sem ela, o mês, a data de arquivamento ou "sem ano"), com o resumo "X meta(s) · 🏆 N cumprida(s) · 💀 M fracassada(s)". Clicar no card do ano abre e mostra as metas separadas em **🏆 Concluídas** e **💀 Fracassadas**, com cards translúcidos e compactos (progresso, prazo, arquivada em, recompensa/penalidade) que abrem o detalhe completo ao clicar. A lista principal filtra `!m.concluida`. Suíte `teste-meta-arquivada.js` ampliada (agrupamento por ano e interface do arquivo).
 
