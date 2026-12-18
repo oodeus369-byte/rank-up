@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.6]
+**Arquivo de metas por ano:** metas concluídas saem da lista principal da aba Metas e vão para um arquivo próprio atrás do toggle "📦 Arquivadas (N)" (não poluem mais as metas em andamento). No arquivo, elas são agrupadas em cards por **ano** (`anoDaMeta`: ano da Data de início, que já marca quando começou; sem ela, o mês, a data de arquivamento ou "sem ano"), com o resumo "X meta(s) · 🏆 N cumprida(s) · 💀 M fracassada(s)". Clicar no card do ano abre e mostra as metas separadas em **🏆 Concluídas** e **💀 Fracassadas**, com cards translúcidos e compactos (progresso, prazo, arquivada em, recompensa/penalidade) que abrem o detalhe completo ao clicar. A lista principal filtra `!m.concluida`. Suíte `teste-meta-arquivada.js` ampliada (agrupamento por ano e interface do arquivo).
+
 ## [1.16.5]
 **Prazo das metas com recompensa e penalidade:** metas com Prazo final agora têm consequências. Concluir (arquivar) **dentro do prazo** paga uma recompensa: +50 XP e +100 moedas (configuráveis em Ajustes → O Sistema: "XP de bônus por concluir meta no prazo", "Moedas por concluir meta no prazo", "XP perdido por meta vencida"); a recompensa fica gravada na meta (`recompensaPrazo`) e as moedas vão para o caixa da Loja. **Prazo vencido sem conclusão** aplica uma penalidade única de −25 XP (`avaliacaoPrazo` + `penalidadePrazo` gravados na meta, idempotente: roda no carregamento e a cada salvamento, nunca duas vezes) e a meta ganha o selo ⏰ VENCIDA. Concluir atrasada mantém a penalidade e não paga recompensa. O botão **⏳ Renegociar prazo** (card e detalhe) estende o prazo UMA vez sem punição, devolvendo o XP penalizado. Desarquivar remove a recompensa e devolve as moedas. O XP de recompensas/penalidades entra no total do jogador via `xpMetasPrazo(d)` (derivado dos dados, sem saldo paralelo); metas sem prazo (fixas) ficam isentas. Nova suíte `teste-meta-prazo.js`.
 

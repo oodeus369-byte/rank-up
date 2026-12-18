@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.5';
+const VERSAO = '1.16.6';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -443,6 +443,12 @@ async function definirConclusaoMeta(plugin, meta, concluida) {
 /* Prazo final venceu sem conclusão? */
 function metaVencida(meta) {
   return !!(meta && meta.avaliacaoPrazo && meta.avaliacaoPrazo.resultado === 'vencida');
+}
+/* Ano de uma meta arquivada: pela data de início (é o que marca quando começou);
+   sem ela, pelo mês, pela conclusão ou sem ano. */
+function anoDaMeta(m) {
+  const data = (m && (m.dataInicio || (m.mes ? m.mes + '-01' : '') || m.concluidaEm)) || '';
+  return String(data).slice(0, 4) || 'sem ano';
 }
 /* Avalia prazos vencidos uma única vez por meta (idempotente): meta ativa,
    com dataFim no passado e sem avaliação registrada ganha o selo VENCIDA e
@@ -3630,8 +3636,20 @@ class RastreadorView extends ItemView {
         ? 'Cada meta é um PORTÃO: rank pela Qtd. Meta · abrir = progresso · conquistar vale ' + (Number(d.settings.xpMeta) || 100) + ' XP'
         : 'Alvo mensal (Qtd. Meta) · Qtd. Feito vem do hábito ou de lançamento manual');
     card.appendChild(this.botao('＋ Nova meta', 'primario', () => this.modalMeta()));
+    // Arquivadas ficam fora da lista principal (num toggle próprio) pra não
+    // poluir as metas em andamento.
+    const ativas = d.metas.filter(m => !m.concluida);
+    const arquivadas = d.metas.filter(m => m.concluida);
+    if (arquivadas.length) {
+      card.appendChild(this.botao(
+        (this.metasArquivadasAbertas ? '▾' : '▸') + ' 📦 Arquivadas (' + arquivadas.length + ')', '',
+        () => {
+          this.metasArquivadasAbertas = !this.metasArquivadasAbertas;
+          this.refresh();
+        }));
+    }
     const agrupados = {};
-    for (const m of d.metas) {
+    for (const m of ativas) {
       const chave = m.projetoId || 'sem-projeto';
       (agrupados[chave] = agrupados[chave] || []).push(m);
     }
@@ -3771,7 +3789,71 @@ class RastreadorView extends ItemView {
       secao.appendChild(grade);
       card.appendChild(secao);
     }
+    // ---- Arquivo de metas (separado por ano, fora da lista principal) ----
+    if (this.metasArquivadasAbertas && arquivadas.length) {
+      const porAno = {};
+      for (const m of arquivadas) {
+        const ano = anoDaMeta(m);
+        (porAno[ano] = porAno[ano] || []).push(m);
+      }
+      const secaoArq = el('div', 'rh-secao rh-metas-arquivadas');
+      secaoArq.appendChild(el('div', 'rh-secao-titulo', '📦 Metas arquivadas'));
+      if (!this._anosArquivados) this._anosArquivados = new Set();
+      for (const ano of Object.keys(porAno).sort().reverse()) {
+        const metasAno = porAno[ano];
+        const cumpridas = metasAno.filter(m => m.resultado === 'sucesso');
+        const fracassadas = metasAno.filter(m => m.resultado !== 'sucesso');
+        const aberto = this._anosArquivados.has(ano);
+        const cardAno = el('div', 'rh-card rh-ano-arquivado rh-card-clicavel' + (aberto ? ' aberto' : ''));
+        cardAno.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + ano + (aberto ? ' ▾' : ' ▸')));
+        cardAno.appendChild(el('div', 'rh-card-sub',
+          metasAno.length + ' meta(s) · 🏆 ' + cumpridas.length + ' cumprida(s) · 💀 ' +
+          fracassadas.length + ' fracassada(s)' + (aberto ? '' : ' · clique para abrir')));
+        cardAno.addEventListener('click', () => {
+          if (this._anosArquivados.has(ano)) this._anosArquivados.delete(ano);
+          else this._anosArquivados.add(ano);
+          this.refresh();
+        });
+        secaoArq.appendChild(cardAno);
+        if (!aberto) continue;
+        for (const [titulo, lista] of [['🏆 Concluídas', cumpridas], ['💀 Fracassadas', fracassadas]]) {
+          if (!lista.length) continue;
+          secaoArq.appendChild(el('div', 'rh-secao-titulo', titulo + ' (' + lista.length + ')'));
+          const grade = el('div', 'rh-grade rh-grade-arquivadas');
+          for (const meta of lista) grade.appendChild(this.cartaoMetaArquivada(meta));
+          secaoArq.appendChild(grade);
+        }
+      }
+      card.appendChild(secaoArq);
+    }
     this.conteudo.appendChild(card);
+  }
+
+  /* Card compacto de uma meta arquivada (dentro do arquivo por ano) */
+  cartaoMetaArquivada(meta) {
+    const d = this.dados();
+    const calc = calcMeta(d, meta);
+    const m = el('div', 'rh-card rh-card-clicavel rh-card-arquivada');
+    m.title = 'Clique para abrir os detalhes desta meta arquivada';
+    m.appendChild(el('div', 'rh-card-titulo', meta.nome));
+    const periodo = meta.dataInicio ? 'início ' + meta.dataInicio : (meta.mes || '');
+    m.appendChild(el('div', 'rh-card-sub', periodo + (meta.dataFim ? ' · prazo ' + meta.dataFim : '')));
+    const linha = el('div', 'rh-valores');
+    linha.appendChild(el('span', 'rh-grande', calc.pct + '%'));
+    linha.appendChild(el('span', 'rh-card-sub', calc.feito + ' / ' + calc.alvo));
+    m.appendChild(linha);
+    m.appendChild(this.barra(calc.pct, calc.atingida ? 'sucesso' : ''));
+    m.appendChild(el('span', 'rh-status ' + (meta.resultado === 'sucesso' ? 'ok' : 'ruim'),
+      meta.resultado === 'sucesso' ? '🏆 CUMPRIDA' : '💀 FRACASSADA'));
+    if (meta.concluidaEm) m.appendChild(el('span', 'rh-tag', '📦 arquivada em ' + meta.concluidaEm));
+    if (meta.recompensaPrazo) {
+      m.appendChild(el('span', 'rh-status ok', '🎁 +' + meta.recompensaPrazo.xp + ' XP · +' + meta.recompensaPrazo.moedas + ' moedas'));
+    }
+    if (meta.penalidadePrazo) {
+      m.appendChild(el('span', 'rh-status ruim', '⏰ ' + meta.penalidadePrazo.xp + ' XP'));
+    }
+    m.addEventListener('click', () => new MetaModal(this.app, meta, this).open());
+    return m;
   }
 
   /* -------------------- ABA: PROJETOS -------------------- */

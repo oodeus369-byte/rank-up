@@ -2484,6 +2484,11 @@ video.rh-detalhe-capa {
 /* Meta concluída/arquivada: esmaecida e riscada, fora do progresso do projeto */
 .rh-card-arquivada { opacity: .55; }
 .rh-card-arquivada .rh-card-titulo { text-decoration: line-through; }
+.rh-grade-arquivadas .rh-card-arquivada:hover { opacity: .85; }
+/* Arquivo de metas por ano (dentro da aba Metas, atrás do toggle) */
+.rh-ano-arquivado { cursor: pointer; }
+.rh-ano-arquivado.aberto { border-color: var(--rh-accent, var(--interactive-accent)); }
+.rh-metas-arquivadas { margin-top: 18px; }
 .rh-meta-concluir {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 11px; color: var(--text-muted); cursor: pointer;
