@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.8]
+**Balanço anual no Histórico:** a aba Histórico ganhou o "🧾 Balanço anual" — um card por ano com dados (`anosComDados`: registros diários, metas, treinos e tarefas do calendário) mostrando XP, dias ativos, metas 🏆/💀 e treinos. Clicar troca a tela (navegação interna, com "← Voltar para o histórico") e abre a vistoria do ano: rank do ano pela conclusão média, conclusão média, XP do ano (`resumoAno` = hábitos por dia + tarefas do calendário + recompensas/penalidades de prazo), dias ativos, metas do ano (pela data de início, com resultado), treinos e melhor mês; gráficos de barras de XP por mês e dias ativos por mês (`barrasDoAno`); e a lista das metas do ano com 🏆 cumprida, 💀 fracassada ou ⏳ em andamento. Tudo derivado dos dados existentes, sem armazenamento extra. Nova suíte `teste-balanco-anual.js`.
+
 ## [1.16.7]
 **Arquivo de metas vira tela própria:** clicar em "📦 Arquivadas (N)" agora troca a tela dentro da própria aba Metas (não abre mais o arquivo embaixo da lista ativa, que continuava aparecendo). A tela do arquivo (`renderMetasArquivadas`) mostra "← Voltar para as metas" e as metas concluídas agrupadas por ano (pela Data de início), com cada ano aberto por padrão, separadas em 🏆 Concluídas e 💀 Fracassadas. É uma navegação interna do plugin, não uma janela do Obsidian. Suíte `teste-meta-arquivada.js` atualizada.
 

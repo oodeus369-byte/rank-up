@@ -2481,6 +2481,24 @@ video.rh-detalhe-capa {
   pointer-events: none;
 }
 
+/* Balanço anual (aba Histórico): card do ano e barras mês a mês */
+.rh-ano-balanco { cursor: pointer; }
+.rh-balanco-barras { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 14px; }
+.rh-balanco-linha {
+  display: grid; grid-template-columns: 34px 1fr 64px;
+  gap: 8px; align-items: center; font-size: 11px;
+}
+.rh-balanco-mes { color: var(--text-muted); text-transform: uppercase; font: 700 10px var(--font-monospace); }
+.rh-balanco-trilho {
+  height: 8px; border-radius: 4px; overflow: hidden;
+  background: var(--background-modifier-border);
+}
+.rh-balanco-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, #4fc3f7, #b388ff);
+}
+.rh-balanco-valor { text-align: right; color: var(--text-muted); font-family: var(--font-monospace); }
+
 /* Meta concluída/arquivada: esmaecida e riscada, fora do progresso do projeto */
 .rh-card-arquivada { opacity: .55; }
 .rh-card-arquivada .rh-card-titulo { text-decoration: line-through; }

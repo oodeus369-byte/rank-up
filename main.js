@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.7';
+const VERSAO = '1.16.8';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4456,6 +4456,8 @@ class RastreadorView extends ItemView {
 
     /* -------------------- ABA: HISTÓRICO -------------------- */
   renderHistorico() {
+    // Tela do balanço de um ano (substitui o histórico mensal; volta pelo botão)
+    if (this.anoBalanco) return this.renderBalancoAno(this.anoBalanco);
     const d = this.dados();
     const mes = this.mesHistorico;
     const [ano, m] = mes.split('-').map(Number);
@@ -4463,6 +4465,26 @@ class RastreadorView extends ItemView {
     const offset = (new Date(ano, m - 1, 1).getDay() + 6) % 7;
     const ativos = d.habitos.filter(h => h.ativo !== false);
     const chaveDoDia = dia => mes + '-' + String(dia).padStart(2, '0');
+
+    // ---- Balanço anual: a vistoria do ano ----
+    const anos = this.anosComDados();
+    if (anos.length) {
+      const cardBalanco = this.cartao('🧾 Balanço anual',
+        'A vistoria do ano: abra um ano para ver desempenho, metas e gráficos');
+      const gradeAnos = el('div', 'rh-grade');
+      for (const anoB of anos) {
+        const r = this.resumoAno(anoB);
+        const c = el('div', 'rh-card rh-card-clicavel rh-ano-balanco');
+        c.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + anoB));
+        c.appendChild(el('div', 'rh-card-sub',
+          r.xp + ' XP · ' + r.diasAtivos + ' dia(s) ativo(s) · 🏆 ' + r.cumpridas +
+          ' · 💀 ' + r.fracassadas + ' · 🏋 ' + r.treinos));
+        c.addEventListener('click', () => { this.anoBalanco = anoB; this.refresh(); });
+        gradeAnos.appendChild(c);
+      }
+      cardBalanco.appendChild(gradeAnos);
+      this.conteudo.appendChild(cardBalanco);
+    }
 
     // ---- Calendário do mês, com navegação própria ----
     const card = this.cartao('Histórico mensal', 'Clique num dia para abrir o dia');
@@ -4594,6 +4616,113 @@ class RastreadorView extends ItemView {
     }
     hist.appendChild(tabela);
     this.conteudo.appendChild(hist);
+  }
+
+  /* -------------------- BALANÇO ANUAL (a vistoria do ano) -------------------- */
+  anosComDados() {
+    const d = this.dados();
+    const anos = new Set();
+    for (const chave of Object.keys(d.registroDiario || {})) anos.add(chave.slice(0, 4));
+    for (const m of d.metas || []) anos.add(anoDaMeta(m));
+    for (const r of d.registroTreinos || []) if (r.data) anos.add(String(r.data).slice(0, 4));
+    for (const t of d.tarefasCalendario || []) if (t.data) anos.add(String(t.data).slice(0, 4));
+    return [...anos].filter(a => /^\d{4}$/.test(a)).sort().reverse();
+  }
+  resumoAno(ano) {
+    const d = this.dados();
+    const ativosHabs = (d.habitos || []).filter(h => h.ativo !== false);
+    const dias = Object.keys(d.registroDiario || {}).filter(c => c.slice(0, 4) === ano).sort();
+    const diasAtivos = dias.filter(c => Object.values(d.registroDiario[c] || {}).some(v => Number(v) > 0));
+    const xpDias = diasAtivos.reduce((s, c) => s + xpDoDia(d, c), 0);
+    const xpCal = (d.tarefasCalendario || [])
+      .filter(t => t.concluida && String(t.data || '').slice(0, 4) === ano).length *
+      (Number(d.settings.xpTarefaCalendario) || 0);
+    const xpPrazo = (d.metas || []).reduce((s, m) => s +
+      ((m.recompensaPrazo && String(m.recompensaPrazo.em || '').slice(0, 4) === ano) ? Number(m.recompensaPrazo.xp) || 0 : 0) +
+      ((m.penalidadePrazo && String(m.penalidadePrazo.em || '').slice(0, 4) === ano) ? Number(m.penalidadePrazo.xp) || 0 : 0), 0);
+    const metasAno = (d.metas || []).filter(m => anoDaMeta(m) === ano);
+    const cumpridas = metasAno.filter(m => m.concluida && m.resultado === 'sucesso').length;
+    const fracassadas = metasAno.filter(m => m.concluida && m.resultado !== 'sucesso').length;
+    const treinos = (d.registroTreinos || []).filter(r => String(r.data || '').slice(0, 4) === ano).length;
+    let soma = 0, n = 0;
+    for (const chave of diasAtivos) {
+      const prog = ativosHabs.filter(h => ehDiaDe(h, chave));
+      if (!prog.length) continue;
+      soma += prog.filter(h => Number(valorDia(d, chave, h.id)) > 0).length / prog.length;
+      n++;
+    }
+    const conclusao = n ? Math.round(soma / n * 100) : 0;
+    const xpMeses = Array.from({ length: 12 }, (_, i) => {
+      const pre = ano + '-' + String(i + 1).padStart(2, '0');
+      return diasAtivos.filter(c => c.slice(0, 7) === pre).reduce((s, c) => s + xpDoDia(d, c), 0);
+    });
+    const diasMeses = Array.from({ length: 12 }, (_, i) => {
+      const pre = ano + '-' + String(i + 1).padStart(2, '0');
+      return diasAtivos.filter(c => c.slice(0, 7) === pre).length;
+    });
+    const melhorMes = Math.max(...xpMeses) > 0 ? NOMES_MESES[xpMeses.indexOf(Math.max(...xpMeses))] : '—';
+    return {
+      xp: xpDias + xpCal + xpPrazo, xpDias, xpCal, xpPrazo,
+      diasAtivos: diasAtivos.length, conclusao, cumpridas, fracassadas,
+      treinos, metasAno, xpMeses, diasMeses, melhorMes
+    };
+  }
+  barrasDoAno(container, valores, sufixo) {
+    const max = Math.max(1, ...valores);
+    const grade = el('div', 'rh-balanco-barras');
+    NOMES_MESES.forEach((nome, i) => {
+      const linha = el('div', 'rh-balanco-linha');
+      linha.appendChild(el('span', 'rh-balanco-mes', nome));
+      const trilho = el('div', 'rh-balanco-trilho');
+      const fill = el('div', 'rh-balanco-fill');
+      fill.style.width = Math.round(valores[i] / max * 100) + '%';
+      trilho.appendChild(fill);
+      linha.appendChild(trilho);
+      linha.appendChild(el('span', 'rh-balanco-valor', String(valores[i]) + (sufixo || '')));
+      grade.appendChild(linha);
+    });
+    container.appendChild(grade);
+  }
+  renderBalancoAno(ano) {
+    const r = this.resumoAno(ano);
+    const rank = rankDeMes(r.conclusao);
+    const card = this.cartao('🧾 Balanço de ' + ano, 'A vistoria do ano: tudo que ficou registrado em ' + ano);
+    card.appendChild(this.botao('← Voltar para o histórico', '', () => {
+      this.anoBalanco = null;
+      this.refresh();
+    }));
+    const grade = el('div', 'rh-grade');
+    const bloco = (rotulo, valor, ajuda, badge) => {
+      const c = this.cartao(rotulo);
+      c.title = ajuda;
+      if (badge) c.appendChild(el('span', 'sl-rank-badge grande ' + rank.classe, rank.letra));
+      else c.appendChild(el('div', 'rh-grande', String(valor)));
+      grade.appendChild(c);
+    };
+    bloco('Rank do ano', '', 'Rank pela conclusão média dos hábitos em ' + ano + ': ' + rank.nome + '.', true);
+    bloco('Conclusão média', r.conclusao + '%', 'Média diária de hábitos cumpridos nos dias ativos do ano.');
+    bloco('XP do ano', r.xp, 'Hábitos (' + r.xpDias + ') + tarefas do calendário (' + r.xpCal + ') + prazo (' + r.xpPrazo + ').');
+    bloco('Dias ativos', r.diasAtivos, 'Dias do ano com pelo menos um hábito marcado.');
+    bloco('Metas do ano', '🏆 ' + r.cumpridas + ' · 💀 ' + r.fracassadas, 'Metas começadas em ' + ano + ' (pela data de início) e já concluídas.');
+    bloco('Treinos', r.treinos, 'Registros do diário de treinos no ano.');
+    bloco('Melhor mês', r.melhorMes, 'Mês com mais XP.');
+    card.appendChild(grade);
+
+    card.appendChild(el('div', 'rh-secao-titulo', '⚡ XP por mês'));
+    this.barrasDoAno(card, r.xpMeses);
+    card.appendChild(el('div', 'rh-secao-titulo', '📅 Dias ativos por mês'));
+    this.barrasDoAno(card, r.diasMeses);
+
+    card.appendChild(el('div', 'rh-secao-titulo', '🎯 Metas de ' + ano));
+    if (!r.metasAno.length) card.appendChild(el('div', 'rh-card-sub', 'Nenhuma meta começada em ' + ano + '.'));
+    for (const m of r.metasAno) {
+      const linha = el('div', 'rh-pop-linha' + (m.concluida && m.resultado === 'sucesso' ? ' feito' : ''));
+      linha.appendChild(el('span', '',
+        (m.concluida ? (m.resultado === 'sucesso' ? '🏆' : '💀') : '⏳') + ' ' + m.nome +
+        (m.concluida ? '' : ' (em andamento)')));
+      card.appendChild(linha);
+    }
+    this.conteudo.appendChild(card);
   }
 
   /* -------------------- ABA: AJUSTES -------------------- */
