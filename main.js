@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.4';
+const VERSAO = '1.16.5';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -108,6 +108,9 @@ function dadosPadrao() {
       xpHabito: 10,
       xpQuest: 50,
       xpMeta: 100,
+      xpRecompensaPrazo: 50,
+      moedasRecompensaPrazo: 100,
+      xpPenalidadePrazo: 25,
       fundoImagem: '',
       jogadorNome: 'JOGADOR',
       jogadorAvatar: '⚔️',
@@ -395,20 +398,87 @@ function avaliarMeta(d, meta) {
   return atingida ? 'sucesso' : 'fracasso';
 }
 /* Arquiva/desarquiva uma meta pelo checkbox (card) ou toggle (detalhe).
-   Arquivada: sai do progresso do projeto e ganha selo do resultado. */
+   Arquivada: sai do progresso do projeto e ganha selo do resultado.
+   Se tinha prazo final: concluir no prazo paga recompensa (XP + moedas);
+   concluir atrasada mantém a penalidade já aplicada e não paga nada. */
 async function definirConclusaoMeta(plugin, meta, concluida) {
+  const d = plugin.dados;
   meta.concluida = !!concluida;
   if (meta.concluida) {
     meta.concluidaEm = chaveHoje();
-    meta.resultado = avaliarMeta(plugin.dados, meta);
-    notificar(meta.resultado === 'sucesso'
-      ? '🏆 Meta cumprida e arquivada: ' + meta.nome
-      : '💀 Meta arquivada como fracassada: ' + meta.nome);
+    meta.resultado = avaliarMeta(d, meta);
+    // Concluiu atrasada e a penalidade ainda não tinha sido aplicada: aplica
+    // agora (prazo é prazo), uma única vez.
+    if (meta.dataFim && meta.concluidaEm > meta.dataFim && !meta.avaliacaoPrazo) {
+      meta.avaliacaoPrazo = { em: meta.concluidaEm, resultado: 'vencida' };
+      meta.penalidadePrazo = { xp: -Math.abs(Number(d.settings.xpPenalidadePrazo) || 0), em: meta.concluidaEm };
+    }
+    const dentroDoPrazo = meta.dataFim && meta.concluidaEm <= meta.dataFim && !meta.penalidadePrazo;
+    if (meta.resultado === 'sucesso' && dentroDoPrazo) {
+      const xp = Math.abs(Number(d.settings.xpRecompensaPrazo) || 0);
+      const moedas = Math.abs(Number(d.settings.moedasRecompensaPrazo) || 0);
+      meta.recompensaPrazo = { xp, moedas, em: meta.concluidaEm };
+      if (!d.gamificacao) d.gamificacao = {};
+      d.gamificacao.moedasBonus = (Number(d.gamificacao.moedasBonus) || 0) + moedas;
+      notificar('🏆 Meta cumprida NO PRAZO: ' + meta.nome + ' (+' + xp + ' XP, +' + moedas + ' moedas)');
+    } else {
+      notificar(meta.resultado === 'sucesso'
+        ? '🏆 Meta cumprida e arquivada: ' + meta.nome + (meta.dataFim ? ' (fora do prazo)' : '')
+        : '💀 Meta arquivada como fracassada: ' + meta.nome);
+    }
   } else {
     meta.concluidaEm = '';
     meta.resultado = '';
+    // Desarquivar devolve a recompensa de prazo: XP sai e as moedas voltam
+    if (meta.recompensaPrazo) {
+      const moedas = Number(meta.recompensaPrazo.moedas) || 0;
+      if (moedas && d.gamificacao) {
+        d.gamificacao.moedasBonus = Math.max(0, (Number(d.gamificacao.moedasBonus) || 0) - moedas);
+      }
+      meta.recompensaPrazo = null;
+    }
   }
   await plugin.salvar();
+}
+/* Prazo final venceu sem conclusão? */
+function metaVencida(meta) {
+  return !!(meta && meta.avaliacaoPrazo && meta.avaliacaoPrazo.resultado === 'vencida');
+}
+/* Avalia prazos vencidos uma única vez por meta (idempotente): meta ativa,
+   com dataFim no passado e sem avaliação registrada ganha o selo VENCIDA e
+   uma penalidade em XP gravada na própria meta. Retorna as recém-vencidas. */
+function avaliarPrazosMetas(d) {
+  const hoje = chaveHoje();
+  const xpPenal = Math.abs(Number(d.settings.xpPenalidadePrazo) || 0);
+  const vencidas = [];
+  for (const m of d.metas || []) {
+    if (m.concluida || !m.dataFim || m.dataFim >= hoje || m.avaliacaoPrazo) continue;
+    m.avaliacaoPrazo = { em: hoje, resultado: 'vencida' };
+    m.penalidadePrazo = { xp: -xpPenal, em: hoje };
+    vencidas.push(m);
+  }
+  return vencidas;
+}
+/* XP das recompensas/penalidades de prazo (entra no xpTotal). */
+function xpMetasPrazo(d) {
+  let total = 0;
+  for (const m of d.metas || []) {
+    if (m.recompensaPrazo) total += Number(m.recompensaPrazo.xp) || 0;
+    if (m.penalidadePrazo) total += Number(m.penalidadePrazo.xp) || 0;
+  }
+  return total;
+}
+/* Renegocia o prazo UMA vez sem punição: estende o dataFim e devolve a
+   penalidade aplicada (o XP volta), limpando o selo de vencida. */
+async function renegociarPrazoMeta(plugin, meta, novaData) {
+  if (!meta || meta.prazoEstendido) return false;
+  meta.dataFim = novaData;
+  meta.prazoEstendido = true;
+  meta.avaliacaoPrazo = null;
+  meta.penalidadePrazo = null;
+  await plugin.salvar();
+  notificar('⏳ Prazo renegociado para ' + novaData + ' (sem penalidade, dessa vez)');
+  return true;
 }
 function calcMeta(d, meta, mes) {
   // A meta é única e serve para todos os meses. O progresso que interessa é
@@ -621,6 +691,7 @@ function xpTotal(d) {
     total += xpDoDia(d, chave);
   }
   total += metasBatidas(d).length * (Number(d.settings.xpMeta) || 100);
+  total += xpMetasPrazo(d);
   total += xpMissoes(d);
   // XP das tarefas recorrentes concluídas no calendário (TaskNotes/Full Calendar).
   // Contado uma vez por conclusão, via lista persistida em tarefasCalendario.
@@ -1940,6 +2011,18 @@ class MetaModal extends RhModal {
       ['Meta final', meta.metaFinal ? String(meta.metaFinal) : '—'],
       ['Data de início', meta.dataInicio || (meta.mes ? meta.mes + '-01' : '—')],
       ['Prazo final', meta.dataFim || '—'],
+      ['Situação do prazo', meta.dataFim
+        ? (metaVencida(meta) ? '⏰ VENCIDA em ' + meta.dataFim
+          : (meta.concluida
+            ? (meta.concluidaEm <= meta.dataFim ? '✅ concluída no prazo' : '⌛ concluída fora do prazo')
+            : '⏳ em andamento (vence ' + meta.dataFim + ')'))
+        : 'sem prazo (meta fixa)'],
+      ['Recompensa de prazo', meta.recompensaPrazo
+        ? '+' + meta.recompensaPrazo.xp + ' XP · +' + meta.recompensaPrazo.moedas + ' moedas (' + meta.recompensaPrazo.em + ')'
+        : '—'],
+      ['Penalidade de prazo', meta.penalidadePrazo
+        ? meta.penalidadePrazo.xp + ' XP (' + meta.penalidadePrazo.em + ')'
+        : '—'],
       ['Mês', meta.mes || '—'],
       ['Projeto', projeto ? projeto.nome : '—'],
       ['Tipo', meta.tipo || '—'],
@@ -2029,6 +2112,19 @@ class MetaModal extends RhModal {
         await definirConclusaoMeta(this.view.plugin, meta, valor);
         this.onOpen();
       }));
+    if (metaVencida(meta) && !meta.prazoEstendido) {
+      new Setting(contentEl)
+        .setName('Prazo vencido')
+        .setDesc('Renegocie o prazo uma vez sem punição: a penalidade de XP é devolvida.')
+        .addButton(b => b.setButtonText('⏳ Renegociar prazo').onClick(() => {
+          new FormModal(this.app, 'Renegociar prazo — ' + meta.nome, [
+            { key: 'dataFim', label: 'Novo prazo final (AAAA-MM-DD)', type: 'date', value: deslocar(chaveHoje(), 30) }
+          ], async v => {
+            await renegociarPrazoMeta(this.view.plugin, meta, v.dataFim);
+            this.onOpen();
+          }).open();
+        }));
+    }
 
     new Setting(contentEl)
       .addButton(b => b.setButtonText('📷 Anexar/trocar capa (imagem/vídeo)').onClick(() => {
@@ -3582,6 +3678,37 @@ class RastreadorView extends ItemView {
           selo.title = 'Meta arquivada em ' + (meta.concluidaEm || '—') + ' · fora do progresso do projeto';
           m.appendChild(selo);
         }
+        // Prazo final: mostra a data, o estado vencida e a recompensa paga
+        if (meta.dataFim) {
+          const tagPrazo = el('span', 'rh-tag', '📅 prazo: ' + meta.dataFim);
+          tagPrazo.title = 'O alvo final deve ser concluído até esta data. Concluir no prazo paga ' +
+            (Number(d.settings.xpRecompensaPrazo) || 0) + ' XP e ' + (Number(d.settings.moedasRecompensaPrazo) || 0) + ' moedas; vencer sem concluir perde ' +
+            (Number(d.settings.xpPenalidadePrazo) || 0) + ' XP.';
+          m.appendChild(tagPrazo);
+        }
+        if (metaVencida(meta)) {
+          const tagVenc = el('span', 'rh-status ruim',
+            '⏰ VENCIDA' + (meta.penalidadePrazo ? ' (' + meta.penalidadePrazo.xp + ' XP)' : ''));
+          tagVenc.title = 'Prazo terminou em ' + meta.dataFim + ' sem conclusão. Penalidade aplicada uma única vez.';
+          m.appendChild(tagVenc);
+          if (!meta.prazoEstendido) {
+            m.appendChild(this.botao('⏳ Renegociar prazo', '', e => {
+              e.stopPropagation();
+              new FormModal(this.app, 'Renegociar prazo — ' + meta.nome, [
+                { key: 'dataFim', label: 'Novo prazo final (AAAA-MM-DD)', type: 'date', value: deslocar(chaveHoje(), 30) }
+              ], async v => {
+                await renegociarPrazoMeta(this.plugin, meta, v.dataFim);
+                this.refresh();
+              }).open();
+            }));
+          }
+        }
+        if (meta.recompensaPrazo) {
+          const tagRecomp = el('span', 'rh-status ok',
+            '🎁 +' + meta.recompensaPrazo.xp + ' XP · +' + meta.recompensaPrazo.moedas + ' moedas');
+          tagRecomp.title = 'Recompensa por concluir dentro do prazo (' + meta.recompensaPrazo.em + ').';
+          m.appendChild(tagRecomp);
+        }
         const finalCalc = calcMetaFinal(d, meta);
         if (finalCalc) {
           m.appendChild(el('span', 'rh-tag',
@@ -4498,7 +4625,7 @@ class RastreadorView extends ItemView {
     sistCard.appendChild(linhaAtivo);
     sistCard.appendChild(secao('Recompensas de XP', 'Quanto vale cada ação no Sistema.'));
     const fs = el('div', 'rh-form');
-    for (const [chave, rotulo] of [['xpHabito', 'XP por hábito concluído no dia'], ['xpQuest', 'XP de bônus da quest diária'], ['xpMeta', 'XP por meta (portão) conquistada']]) {
+    for (const [chave, rotulo] of [['xpHabito', 'XP por hábito concluído no dia'], ['xpQuest', 'XP de bônus da quest diária'], ['xpMeta', 'XP por meta (portão) conquistada'], ['xpRecompensaPrazo', 'XP de bônus por concluir meta no prazo'], ['moedasRecompensaPrazo', 'Moedas por concluir meta no prazo'], ['xpPenalidadePrazo', 'XP perdido por meta vencida']]) {
       const rot = el('label', 'rh-label', rotulo);
       const input = el('input', 'rh-input');
       input.type = 'number';
@@ -5188,7 +5315,13 @@ class RastreadorPlugin extends Plugin {
     const carregado = await this.loadData();
     this.dados = mesclar(dadosPadrao(), carregado || {});
     this.migrar();
+    // Prazos vencidos enquanto o Obsidian estava fechado: aplica a penalidade
+    // uma única vez por meta e avisa no carregamento.
+    const vencidasAoAbrir = avaliarPrazosMetas(this.dados);
     await this.saveData(this.dados);
+    if (vencidasAoAbrir.length) {
+      notificar('⏰ ' + vencidasAoAbrir.length + ' meta(s) com prazo vencido sem conclusão — penalidade aplicada. Abra Metas para renegociar.');
+    }
     this._saves = 0;
     if (typeof window !== 'undefined') window._rhDados = this.dados;
     this.apiFCR = null;
@@ -5281,6 +5414,9 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.xpHabito === undefined) d.settings.xpHabito = 10;
     if (d.settings.xpQuest === undefined) d.settings.xpQuest = 50;
     if (d.settings.xpMeta === undefined) d.settings.xpMeta = 100;
+    if (d.settings.xpRecompensaPrazo === undefined) d.settings.xpRecompensaPrazo = 50;
+    if (d.settings.moedasRecompensaPrazo === undefined) d.settings.moedasRecompensaPrazo = 100;
+    if (d.settings.xpPenalidadePrazo === undefined) d.settings.xpPenalidadePrazo = 25;
     if (d.settings.fundoImagem === undefined) d.settings.fundoImagem = '';
     if (d.settings.jogadorNome === undefined) d.settings.jogadorNome = 'JOGADOR';
     if (d.settings.jogadorAvatar === undefined) d.settings.jogadorAvatar = '⚔️';
@@ -5369,6 +5505,11 @@ class RastreadorPlugin extends Plugin {
     this.app.workspace.revealLeaf(leaf);
   }
   async salvar() {
+    // Prazo vencido vira penalidade uma única vez, mesmo sem abrir a aba Metas
+    const vencidas = avaliarPrazosMetas(this.dados);
+    if (vencidas.length) {
+      notificar('⏰ ' + vencidas.length + ' meta(s) com prazo vencido sem conclusão — penalidade aplicada. Abra Metas para renegociar.');
+    }
     this.dados.atualizadoEm = new Date().toISOString();
     if (typeof window !== 'undefined') window._rhDados = this.dados;
     await this.saveData(this.dados);
