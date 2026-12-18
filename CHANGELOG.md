@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.10]
+**Aviso do balanço anual no ano novo:** quando um ano fecha, o RANK UP avisa (uma vez por sessão, ao abrir) que o balanço está pronto: "🧾 O balanço de ANO está pronto! Veja em Histórico → Balanço anual". O card do ano fechado fica com 🔔 e destaque até o balanço ser aberto (settings `balancoVisto`, marcação ao clicar no card do ano). O aviso só considera anos **anteriores ao atual** (o ano em curso não gera aviso) e não repete para balanços já vistos. Suíte `teste-balanco-anual.js` ampliada.
+
 ## [1.16.9]
 **Balanço anual com os 3 anos mais recentes:** o card "🧾 Balanço anual" agora mostra só os **3 anos mais recentes**; quando existem mais, aparece o botão "… ver todos os N anos" (reticências de continuação) que revela todos os balanços, e "▴ Mostrar menos" para recolher. Pensando no longo prazo: daqui a 20–30 anos o Histórico não fica com uma lista gigante de anos por padrão. Suíte `teste-balanco-anual.js` ampliada.
 

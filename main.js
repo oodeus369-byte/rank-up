@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.9';
+const VERSAO = '1.16.10';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -122,6 +122,7 @@ function dadosPadrao() {
       bibliotecaHabito: 'leituraLivros',
       bibliotecaBase: {},
       tema: 'padrao',
+      balancoVisto: '',
       xpTarefaCalendario: 15
     },
     gamificacao: {
@@ -4477,12 +4478,21 @@ class RastreadorView extends ItemView {
       const anosVisiveis = mostrarTodos ? anos : anos.slice(0, 3);
       for (const anoB of anosVisiveis) {
         const r = this.resumoAno(anoB);
-        const c = el('div', 'rh-card rh-card-clicavel rh-ano-balanco');
-        c.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + anoB));
+        // Ano fechado e ainda não aberto: fica com 🔔 até o balanço ser visto
+        const novoAno = anoB < chaveHoje().slice(0, 4) && anoB > String(d.settings.balancoVisto || '');
+        const c = el('div', 'rh-card rh-card-clicavel rh-ano-balanco' + (novoAno ? ' rh-balanco-novo' : ''));
+        c.appendChild(el('div', 'rh-card-titulo', '📅 Ano de ' + anoB + (novoAno ? ' 🔔' : '')));
         c.appendChild(el('div', 'rh-card-sub',
           r.xp + ' XP · ' + r.diasAtivos + ' dia(s) ativo(s) · 🏆 ' + r.cumpridas +
           ' · 💀 ' + r.fracassadas + ' · 🏋 ' + r.treinos));
-        c.addEventListener('click', () => { this.anoBalanco = anoB; this.refresh(); });
+        c.addEventListener('click', async () => {
+          this.anoBalanco = anoB;
+          if (novoAno) {
+            d.settings.balancoVisto = anoB;
+            await this.plugin.salvar();
+          }
+          this.refresh();
+        });
         gradeAnos.appendChild(c);
       }
       cardBalanco.appendChild(gradeAnos);
@@ -5568,6 +5578,7 @@ class RastreadorPlugin extends Plugin {
     try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
     this.registrarObservadorBiblioteca();
+    this.avisarBalancoNovo();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
     this.addRibbonIcon('swords', 'RANK UP', () => this.abrir());
@@ -5655,6 +5666,7 @@ class RastreadorPlugin extends Plugin {
     if (!d.settings.bibliotecaHabito) d.settings.bibliotecaHabito = 'leituraLivros';
     if (!d.settings.bibliotecaBase || typeof d.settings.bibliotecaBase !== 'object') d.settings.bibliotecaBase = {};
     if (!d.settings.tema) d.settings.tema = 'padrao';
+    if (typeof d.settings.balancoVisto !== 'string') d.settings.balancoVisto = '';
     if (d.settings.xpTarefaCalendario === undefined) d.settings.xpTarefaCalendario = 15;
     if (!Array.isArray(d.tarefasCalendario)) d.tarefasCalendario = [];
     if (d.gamificacao.moedasBonus === undefined) d.gamificacao.moedasBonus = 0;
@@ -5725,6 +5737,23 @@ class RastreadorPlugin extends Plugin {
     }
   }
 
+  /* Aviso de balanço anual: quando um ano fecha, na primeira vez que o
+     RANK UP abre no ano seguinte avisa (uma vez por sessão) que o balanço
+     está pronto; o card do ano mostra 🔔 até o balanço ser aberto. */
+  avisarBalancoNovo() {
+    if (this._balancoAvisadoSessao) return;
+    const d = this.dados;
+    const anoAtual = chaveHoje().slice(0, 4);
+    const anos = new Set();
+    for (const chave of Object.keys(d.registroDiario || {})) anos.add(chave.slice(0, 4));
+    for (const m of d.metas || []) if (m.concluidaEm) anos.add(String(m.concluidaEm).slice(0, 4));
+    const fechados = [...anos].filter(a => /^\d{4}$/.test(a) && a < anoAtual).sort();
+    if (!fechados.length) return;
+    const ultimo = fechados[fechados.length - 1];
+    if (String(d.settings.balancoVisto || '') >= ultimo) return;
+    this._balancoAvisadoSessao = true;
+    notificar('🧾 O balanço de ' + ultimo + ' está pronto! Veja em Histórico → Balanço anual.');
+  }
   async abrir() {
     const leaf = this.app.workspace.getLeaf(true);
     await leaf.setViewState({ type: VIEW_TYPE, active: true });

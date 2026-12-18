@@ -2483,6 +2483,10 @@ video.rh-detalhe-capa {
 
 /* Balanço anual (aba Histórico): card do ano e barras mês a mês */
 .rh-ano-balanco { cursor: pointer; }
+.rh-ano-balanco.rh-balanco-novo {
+  border-color: var(--rh-accent, var(--interactive-accent));
+  box-shadow: 0 0 0 1px var(--rh-accent, var(--interactive-accent)) inset;
+}
 .rh-balanco-barras { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 14px; }
 .rh-balanco-linha {
   display: grid; grid-template-columns: 34px 1fr 64px;
