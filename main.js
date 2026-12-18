@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.10';
+const VERSAO = '1.16.11';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -3041,6 +3041,21 @@ class RastreadorView extends ItemView {
     const hojeBtn = el('button', 'rh-nav-hoje', 'Hoje');
     hojeBtn.addEventListener('click', () => { this.dataSelecionada = chaveHoje(); this.sincronizarCalendarioParaData(); this.refresh(); });
     dir.append(anterior, dataInput, proximo, hojeBtn);
+    // Sino do balanço anual: aparece balançando quando há ano fechado não visto
+    const anosFechados = this.anosComDados().filter(a => a < chaveHoje().slice(0, 4));
+    const ultimoFechado = anosFechados[0];
+    if (ultimoFechado && ultimoFechado > String(this.dados().settings.balancoVisto || '')) {
+      const sino = el('button', 'rh-sino-btn', '🔔');
+      sino.title = 'Balanço de ' + ultimoFechado + ' pronto! Clique para ver.';
+      sino.addEventListener('click', async () => {
+        this.aba = 'historico';
+        this.anoBalanco = ultimoFechado;
+        this.dados().settings.balancoVisto = ultimoFechado;
+        await this.salvar();
+        this.refresh();
+      });
+      dir.appendChild(sino);
+    }
     this.cabecalho.append(esq, dir);
   }
 

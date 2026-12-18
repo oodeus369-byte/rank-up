@@ -2483,6 +2483,30 @@ video.rh-detalhe-capa {
 
 /* Balanço anual (aba Histórico): card do ano e barras mês a mês */
 .rh-ano-balanco { cursor: pointer; }
+/* Sino do balanço no cabeçalho: balança enquanto há ano fechado não visto */
+.rh-sino-btn {
+  background: rgba(79, 195, 247, 0.14);
+  border: 1px solid rgba(79, 195, 247, 0.45);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  animation: rh-sino-balanco 2.2s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+.rh-sino-btn:hover { background: rgba(79, 195, 247, 0.28); }
+@keyframes rh-sino-balanco {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(14deg); }
+  20% { transform: rotate(-12deg); }
+  30% { transform: rotate(9deg); }
+  40% { transform: rotate(-6deg); }
+  50% { transform: rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rh-sino-btn { animation: none; }
+}
 .rh-ano-balanco.rh-balanco-novo {
   border-color: var(--rh-accent, var(--interactive-accent));
   box-shadow: 0 0 0 1px var(--rh-accent, var(--interactive-accent)) inset;

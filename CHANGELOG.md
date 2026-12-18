@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.11]
+**Sino do balanço no cabeçalho:** além do aviso do Obsidian, o cabeçalho do RANK UP (canto superior direito, ao lado da data) ganhou o sino 🔔 **balançando** (`@keyframes rh-sino-balanco`, com respeito a `prefers-reduced-motion`) enquanto houver ano fechado não visto. Clicar no sino abre direto o balanço do ano mais recente não visto (aba Histórico) e marca como visto, aí o sino some. Ele só aparece quando há balanço novo — sem ruído. Suíte `teste-balanco-anual.js` ampliada (sino presente/ausente no cabeçalho e CSS da animação).
+
 ## [1.16.10]
 **Aviso do balanço anual no ano novo:** quando um ano fecha, o RANK UP avisa (uma vez por sessão, ao abrir) que o balanço está pronto: "🧾 O balanço de ANO está pronto! Veja em Histórico → Balanço anual". O card do ano fechado fica com 🔔 e destaque até o balanço ser aberto (settings `balancoVisto`, marcação ao clicar no card do ano). O aviso só considera anos **anteriores ao atual** (o ano em curso não gera aviso) e não repete para balanços já vistos. Suíte `teste-balanco-anual.js` ampliada.
 
