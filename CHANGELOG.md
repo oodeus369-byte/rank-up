@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.12]
+**Ponte com o Laboratório de Tesla (aulas):** novo `sincronizarTesla()` lê as aulas do Laboratório (`.obsidian/plugins/laboratorio-tesla/data.json`), conta as assistidas (`vista`) que têm `dataConclusao` (carimbada pelo Laboratório ao marcar) agrupadas por dia e soma no hábito de estudos (`settings.teslaHabito`; vazio = acha pelo nome "Estudos e Aprendizados") em `registroDiario[dia][hábito]` — cada aula = +1, então com meta 2 o hábito fecha com 2 aulas no dia. Base por dia (`settings.teslaBase`) igual à da Biblioteca: idempotente, reconcilia dias inteiros que zeram (desmarcar/remarcar aula desconta o crédito antigo), e aulas importadas das notas sem data ficam de fora. Observador automático a cada 15s (o data.json fica em `.obsidian`, sem evento de mudança), cartão nos Ajustes (liga/desliga, escolha do hábito, sincronizar agora) e comando. Nova suíte `teste-tesla-aulas.js`.
+
 ## [1.16.11]
 **Sino do balanço no cabeçalho:** além do aviso do Obsidian, o cabeçalho do RANK UP (canto superior direito, ao lado da data) ganhou o sino 🔔 **balançando** (`@keyframes rh-sino-balanco`, com respeito a `prefers-reduced-motion`) enquanto houver ano fechado não visto. Clicar no sino abre direto o balanço do ano mais recente não visto (aba Histórico) e marca como visto, aí o sino some. Ele só aparece quando há balanço novo — sem ruído. Suíte `teste-balanco-anual.js` ampliada (sino presente/ausente no cabeçalho e CSS da animação).
 

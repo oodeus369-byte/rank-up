@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.11';
+const VERSAO = '1.16.12';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -121,6 +121,9 @@ function dadosPadrao() {
       bibliotecaAtivo: true,
       bibliotecaHabito: 'leituraLivros',
       bibliotecaBase: {},
+      teslaAtivo: true,
+      teslaHabito: '',
+      teslaBase: {},
       tema: 'padrao',
       balancoVisto: '',
       xpTarefaCalendario: 15
@@ -5032,6 +5035,45 @@ class RastreadorView extends ItemView {
       'Sincroniza sozinho: assim que a Biblioteca muda, as páginas entram aqui. Importar de novo não duplica; desfazer na Biblioteca desconta aqui também. Já importadas: ' + totalImportado + ' página(s).'));
     this.conteudo.appendChild(bibCard);
 
+    // ---- Laboratório de Tesla (aulas) ----
+    const teslaCard = this.cartao('🧪 Laboratório de Tesla (aulas)',
+      'Cada aula assistida no Laboratório entra no hábito de estudos, no dia em que foi concluída — sozinho, a cada 15 segundos');
+    const teslaLinha = el('label', 'rh-check-linha');
+    const teslaCb = el('input');
+    teslaCb.type = 'checkbox';
+    teslaCb.checked = d.settings.teslaAtivo !== false;
+    teslaCb.addEventListener('change', async () => {
+      d.settings.teslaAtivo = teslaCb.checked;
+      await this.salvar();
+      this.refresh();
+    });
+    teslaLinha.append(teslaCb, document.createTextNode(' Sincronizar aulas assistidas do Laboratório'));
+    teslaCard.appendChild(teslaLinha);
+    const teslaHabitoLinha = el('label', 'rh-check-linha');
+    teslaHabitoLinha.append(document.createTextNode('Hábito que recebe as aulas: '));
+    const teslaSel = el('select', 'rh-tf-hora');
+    for (const h of (d.habitos || [])) {
+      const op = el('option', '', h.nome); op.value = h.id;
+      teslaSel.appendChild(op);
+    }
+    const habitoTeslaAtual = this.plugin.habitoTesla(d);
+    teslaSel.value = habitoTeslaAtual ? habitoTeslaAtual.id : '';
+    teslaSel.addEventListener('change', async () => {
+      d.settings.teslaHabito = teslaSel.value;
+      await this.salvar();
+    });
+    teslaHabitoLinha.appendChild(teslaSel);
+    teslaCard.appendChild(teslaHabitoLinha);
+    teslaCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
+      const importadas = await this.plugin.sincronizarTesla();
+      notificar(importadas ? '🧪 Laboratório: +' + importadas + ' aula(s) no hábito de estudos' : '🧪 Laboratório: nada novo para importar');
+      this.refresh();
+    }));
+    const totalTesla = Object.values(d.settings.teslaBase || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+    teslaCard.appendChild(el('div', 'rh-card-sub',
+      'Conta aulas assistidas que têm data de conclusão (as marcadas dentro do Laboratório). Importar de novo não duplica; desmarcar desconta. Já importadas: ' + totalTesla + ' aula(s).'));
+    this.conteudo.appendChild(teslaCard);
+
     // ---- Dados e backups ----
     const dadosCard = this.cartao('Dados e backups', 'Tudo fica em data.json dentro da pasta do plugin');
     dadosCard.appendChild(this.botao('💾 Criar backup agora', '', () => this.plugin.criarBackup('manual')));
@@ -5075,6 +5117,7 @@ class RastreadorView extends ItemView {
       '✅ TaskNotes — é onde você cria as suas tarefas, inclusive as recorrentes. Com a Agenda do TaskNotes visível no Full Calendar, o RANK UP importa as tarefas e contabiliza as concluídas aqui.',
       '🗂 TaskForge — ponte opcional da Quest Diária: o RANK UP mantém o arquivo TaskNotes/Tasks/TaskForge - Tarefas.md só com os hábitos (a volta também é só para hábitos).',
       '📚 Biblioteca — ponte de leitura: as páginas registradas em cada sessão entram no hábito de leitura do RANK UP, somadas por dia (desfazer na Biblioteca também desconta).',
+      '🧪 Laboratório de Tesla — ponte de estudos: cada aula marcada como assistida entra no hábito de estudos do dia (as aulas sem data de conclusão ficam de fora).',
       '📦 BRAT — serve só para instalar e atualizar o RANK UP a partir do GitHub (oodeus369-byte/rank-up); ele não entra no jogo.'
     ];
     for (const item of itensConjunto) conjunto.appendChild(el('div', 'rh-card-sub', '▸ ' + item));
@@ -5590,9 +5633,11 @@ class RastreadorPlugin extends Plugin {
     try { await this.sincronizarICS(); } catch (e) { console.warn('RANK UP: ICS no load:', e); }
     try { await this.sincronizarTaskForge(); } catch (e) { console.warn('RANK UP: TaskForge no load:', e); }
     try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no load:', e); }
+    try { await this.sincronizarTesla(); } catch (e) { console.warn('RANK UP: Laboratório de Tesla no load:', e); }
     try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
     this.registrarObservadorBiblioteca();
+    this.registrarObservadorTesla();
     this.avisarBalancoNovo();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
@@ -5610,6 +5655,13 @@ class RastreadorPlugin extends Plugin {
       callback: async () => {
         const n = await this.sincronizarBiblioteca();
         notificar(n ? '📚 Biblioteca: +' + n + ' página(s) importada(s)' : '📚 Biblioteca sincronizada (nada novo)');
+      }
+    });
+    this.addCommand({
+      id: 'sincronizar-tesla', name: 'Sincronizar aulas do Laboratório de Tesla',
+      callback: async () => {
+        const n = await this.sincronizarTesla();
+        notificar(n ? '🧪 Laboratório: +' + n + ' aula(s) importada(s)' : '🧪 Laboratório sincronizado (nada novo)');
       }
     });
     this.addCommand({
@@ -5680,6 +5732,9 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.bibliotecaAtivo === undefined) d.settings.bibliotecaAtivo = true;
     if (!d.settings.bibliotecaHabito) d.settings.bibliotecaHabito = 'leituraLivros';
     if (!d.settings.bibliotecaBase || typeof d.settings.bibliotecaBase !== 'object') d.settings.bibliotecaBase = {};
+    if (d.settings.teslaAtivo === undefined) d.settings.teslaAtivo = true;
+    if (typeof d.settings.teslaHabito !== 'string') d.settings.teslaHabito = '';
+    if (!d.settings.teslaBase || typeof d.settings.teslaBase !== 'object') d.settings.teslaBase = {};
     if (!d.settings.tema) d.settings.tema = 'padrao';
     if (typeof d.settings.balancoVisto !== 'string') d.settings.balancoVisto = '';
     if (d.settings.xpTarefaCalendario === undefined) d.settings.xpTarefaCalendario = 15;
@@ -5788,6 +5843,7 @@ class RastreadorPlugin extends Plugin {
     await this.sincronizarICS();
     await this.sincronizarTaskForge();
     try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no salvar:', e); }
+    try { await this.sincronizarTesla(); } catch (e) { console.warn('RANK UP: Laboratório de Tesla no salvar:', e); }
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
       if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
     }
@@ -5957,6 +6013,94 @@ class RastreadorPlugin extends Plugin {
       return importadas;
     } finally {
       this._bibSincronizando = false;
+    }
+  }
+  /* -------------------- Ponte com o Laboratório de Tesla (aulas) -------------------- */
+  /* O Laboratório guarda as aulas em data.json com vista (assistida),
+     dataConclusao (AAAA-MM-DD, carimbada ao marcar) e cursoId via módulo.
+     Aqui cada aula assistida COM data vira +1 no hábito de estudos do dia.
+     Mesma lógica da Biblioteca: base por dia (settings.teslaBase) torna a
+     importação idempotente; desmarcar uma aula desconta; aulas importadas
+     das notas sem data ficam de fora (não dá pra saber o dia). */
+  caminhoTesla() {
+    return '.obsidian/plugins/laboratorio-tesla/data.json';
+  }
+  habitoTesla(d) {
+    const id = d.settings.teslaHabito;
+    if (id) return (d.habitos || []).find(h => h.id === id) || null;
+    return (d.habitos || []).find(h => /estudos? e aprend/i.test(h.nome || '')) || null;
+  }
+  async verificarTesla() {
+    let texto = '';
+    try { texto = await this.app.vault.adapter.read(this.caminhoTesla()); } catch (e) { return 0; }
+    if (this._teslaUltimoTexto === undefined) { this._teslaUltimoTexto = texto; return 0; }
+    if (texto === this._teslaUltimoTexto) return 0;
+    this._teslaUltimoTexto = texto;
+    return await this.sincronizarTesla();
+  }
+  registrarObservadorTesla() {
+    this.verificarTesla();
+    // 15s: arquivo local pequeno; o Laboratório grava a cada ação
+    this.registerInterval(setInterval(() => { this.verificarTesla(); }, 15000));
+  }
+  async sincronizarTesla() {
+    const d = this.dados;
+    if (d.settings.teslaAtivo === false) return 0;
+    if (this._teslaSincronizando) return 0;
+    this._teslaSincronizando = true;
+    try {
+      let texto = '';
+      try { texto = await this.app.vault.adapter.read(this.caminhoTesla()); } catch (e) { return 0; }
+      this._teslaUltimoTexto = texto;
+      let aulas = [];
+      try {
+        const obj = JSON.parse(texto);
+        aulas = Array.isArray(obj && obj.aulas) ? obj.aulas : [];
+      } catch (e) { return 0; }
+      const habito = this.habitoTesla(d);
+      if (!habito) return 0;
+      // aulas assistidas com data, agrupadas por dia
+      const totais = {};
+      for (const a of aulas) {
+        if (!a || !a.vista || !a.dataConclusao) continue;
+        const dia = String(a.dataConclusao).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) continue;
+        totais[dia] = (totais[dia] || 0) + 1;
+      }
+      const base = d.settings.teslaBase && typeof d.settings.teslaBase === 'object' ? d.settings.teslaBase : {};
+      let mudou = false;
+      let importadas = 0;
+      // União dos dias: aula desmarcada/remarcada pode zerar um dia inteiro,
+      // e o crédito já importado precisa ser descontado (reconciliação).
+      const dias = new Set([...Object.keys(totais), ...Object.keys(base)]);
+      for (const dia of dias) {
+        const total = Number(totais[dia]) || 0;
+        const importado = Number(base[dia]) || 0;
+        const delta = total - importado;
+        if (!delta) continue;
+        if (!d.registroDiario[dia]) d.registroDiario[dia] = {};
+        const atual = Number(d.registroDiario[dia][habito.id]) || 0;
+        const novo = Math.max(0, atual + delta);
+        if (total === 0) delete base[dia]; else base[dia] = total;
+        mudou = true;
+        if (novo === atual) continue;
+        d.registroDiario[dia][habito.id] = novo;
+        this.incrementarTarefa(habito.id, novo - atual);
+        if (delta > 0) importadas += delta;
+      }
+      if (mudou) {
+        d.settings.teslaBase = base;
+        d.atualizadoEm = new Date().toISOString();
+        if (typeof window !== 'undefined') window._rhDados = d;
+        await this.saveData(d);
+        await this.verificarSistema();
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+          if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
+        }
+      }
+      return importadas;
+    } finally {
+      this._teslaSincronizando = false;
     }
   }
   async registrarTreinoHoje() {
