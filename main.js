@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.12';
+const VERSAO = '1.16.13';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -5018,13 +5018,18 @@ class RastreadorView extends ItemView {
       const op = el('option', '', h.nome); op.value = h.id;
       bibSel.appendChild(op);
     }
-    bibSel.value = d.settings.bibliotecaHabito || 'leituraLivros';
+    const habitoBibAtual = this.plugin.habitoBiblioteca(d);
+    bibSel.value = habitoBibAtual ? habitoBibAtual.id : ((d.habitos[0] || {}).id || '');
     bibSel.addEventListener('change', async () => {
       d.settings.bibliotecaHabito = bibSel.value;
       await this.salvar();
     });
     bibHabitoLinha.appendChild(bibSel);
     bibCard.appendChild(bibHabitoLinha);
+    if (!habitoBibAtual) {
+      bibCard.appendChild(el('div', 'rh-card-sub',
+        '⚠ Nenhum hábito encontrado para receber as páginas — crie um hábito (ex.: "Leitura de livros") e escolha acima.'));
+    }
     bibCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
       const importadas = await this.plugin.sincronizarBiblioteca();
       notificar(importadas ? '📚 Biblioteca: +' + importadas + ' página(s) no hábito de leitura' : '📚 Biblioteca: nada novo para importar');
@@ -5064,6 +5069,10 @@ class RastreadorView extends ItemView {
     });
     teslaHabitoLinha.appendChild(teslaSel);
     teslaCard.appendChild(teslaHabitoLinha);
+    if (!habitoTeslaAtual) {
+      teslaCard.appendChild(el('div', 'rh-card-sub',
+        '⚠ Nenhum hábito encontrado para receber as aulas — crie um hábito (ex.: "Estudos e Aprendizados") e escolha acima.'));
+    }
     teslaCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
       const importadas = await this.plugin.sincronizarTesla();
       notificar(importadas ? '🧪 Laboratório: +' + importadas + ' aula(s) no hábito de estudos' : '🧪 Laboratório: nada novo para importar');
@@ -5956,9 +5965,9 @@ class RastreadorPlugin extends Plugin {
         const dia = chaveHoje(quando);
         totais[dia] = (totais[dia] || 0) + paginas;
       }
-      const habitoId = d.settings.bibliotecaHabito || 'leituraLivros';
-      const habito = (d.habitos || []).find(h => h.id === habitoId);
+      const habito = this.habitoBiblioteca(d);
       if (!habito) return 0;
+      const habitoId = habito.id;
       const base = d.settings.bibliotecaBase && typeof d.settings.bibliotecaBase === 'object'
         ? d.settings.bibliotecaBase : {};
       let mudou = false;
@@ -6026,9 +6035,17 @@ class RastreadorPlugin extends Plugin {
     return '.obsidian/plugins/laboratorio-tesla/data.json';
   }
   habitoTesla(d) {
-    const id = d.settings.teslaHabito;
-    if (id) return (d.habitos || []).find(h => h.id === id) || null;
+    // id configurado manda; se não existir mais, cai no nome
+    const porId = d.settings.teslaHabito
+      ? (d.habitos || []).find(h => h.id === d.settings.teslaHabito) : null;
+    if (porId) return porId;
     return (d.habitos || []).find(h => /estudos? e aprend/i.test(h.nome || '')) || null;
+  }
+  habitoBiblioteca(d) {
+    const porId = d.settings.bibliotecaHabito
+      ? (d.habitos || []).find(h => h.id === d.settings.bibliotecaHabito) : null;
+    if (porId) return porId;
+    return (d.habitos || []).find(h => /leitura|livro/i.test(h.nome || '')) || null;
   }
   async verificarTesla() {
     let texto = '';

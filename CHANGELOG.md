@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.13]
+**Pontes prontas para terceiros (Biblioteca e Laboratório de Tesla):** a escolha do hábito destino deixa de depender dos seus nomes/ids. Novo `habitoBiblioteca(d)`: usa o id configurado; se ele não existir mais, procura um hábito com "Leitura/Livro" no nome (mesmo padrão que o Laboratório já fazia com "Estudos e Aprendizados" e que agora também cai no nome quando o id sumiu). Os cartões dos Ajustes mostram o hábito resolvido no seletor e um aviso claro "⚠ Nenhum hábito encontrado..." quando não há destino, em vez de a ponte ficar muda. Assim outra pessoa instala os mesmos plugins (os ids das pastas são fixos: `biblioteca-odeus`, `laboratorio-tesla`) e configura a ponte pela interface, sem precisar recriar hábitos com os mesmos nomes. Suítes da Biblioteca e do Tesla ampliadas.
+
 ## [1.16.12]
 **Ponte com o Laboratório de Tesla (aulas):** novo `sincronizarTesla()` lê as aulas do Laboratório (`.obsidian/plugins/laboratorio-tesla/data.json`), conta as assistidas (`vista`) que têm `dataConclusao` (carimbada pelo Laboratório ao marcar) agrupadas por dia e soma no hábito de estudos (`settings.teslaHabito`; vazio = acha pelo nome "Estudos e Aprendizados") em `registroDiario[dia][hábito]` — cada aula = +1, então com meta 2 o hábito fecha com 2 aulas no dia. Base por dia (`settings.teslaBase`) igual à da Biblioteca: idempotente, reconcilia dias inteiros que zeram (desmarcar/remarcar aula desconta o crédito antigo), e aulas importadas das notas sem data ficam de fora. Observador automático a cada 15s (o data.json fica em `.obsidian`, sem evento de mudança), cartão nos Ajustes (liga/desliga, escolha do hábito, sincronizar agora) e comando. Nova suíte `teste-tesla-aulas.js`.
 
