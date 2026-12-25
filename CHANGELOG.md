@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.14]
+**Novo treino (fichas livres):** a aba Treinos ganhou o botão "＋ Novo treino", que cria uma ficha com nome e grupos musculares (ex.: "Treino D", "Pernas", "Full Body") começando zerada (0 treinos, sem exercícios — use "+ Exercício" no card para montar a ficha). Nome em branco ou duplicado é rejeitado. A nova ficha aparece automaticamente na grade de fichas, no seletor de "Registrar treino" e como filtro no Diário de Tarefas (filtros agora são gerados da lista de treinos em vez de A/B/C fixos), e o Diário exibe o nome real da ficha. Nova suíte `teste-novo-treino.js`.
+
 ## [1.16.13]
 **Pontes prontas para terceiros (Biblioteca e Laboratório de Tesla):** a escolha do hábito destino deixa de depender dos seus nomes/ids. Novo `habitoBiblioteca(d)`: usa o id configurado; se ele não existir mais, procura um hábito com "Leitura/Livro" no nome (mesmo padrão que o Laboratório já fazia com "Estudos e Aprendizados" e que agora também cai no nome quando o id sumiu). Os cartões dos Ajustes mostram o hábito resolvido no seletor e um aviso claro "⚠ Nenhum hábito encontrado..." quando não há destino, em vez de a ponte ficar muda. Assim outra pessoa instala os mesmos plugins (os ids das pastas são fixos: `biblioteca-odeus`, `laboratorio-tesla`) e configura a ponte pela interface, sem precisar recriar hábitos com os mesmos nomes. Suítes da Biblioteca e do Tesla ampliadas.
 

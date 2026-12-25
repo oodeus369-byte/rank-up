@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.13';
+const VERSAO = '1.16.14';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4191,6 +4191,7 @@ class RastreadorView extends ItemView {
     }
     const topo = this.cartao('Treinos de calistenia', 'Réplica completa da página Treinos do Notion');
     topo.appendChild(this.botao('＋ Registrar treino', 'primario', () => this.modalTreino()));
+    topo.appendChild(this.botao('＋ Novo treino', '', () => this.modalNovoTreino()));
     topo.appendChild(this.botao('＋ Novo exercício', '', () => this.modalNovoExercicio()));
     topo.appendChild(this.botao('＋ Nova avaliação', '', () => this.modalAvaliacao()));
     this.conteudo.appendChild(topo);
@@ -4199,7 +4200,8 @@ class RastreadorView extends ItemView {
     const diario = this.cartao('D I Á R I O   D E   T A R E F A S',
       (d.diarioTreinos || []).length + ' registros do Notion + treinos feitos no plugin');
     const filtros = el('div', 'rh-calendario-acoes');
-    for (const [id, rotulo] of [['todos', 'Todos'], ['A', 'Treino A'], ['B', 'Treino B'], ['C', 'Treino C']]) {
+    const opcoesFiltro = [['todos', 'Todos']].concat((d.treinos || []).map(t => [t.id, t.nome]));
+    for (const [id, rotulo] of opcoesFiltro) {
       filtros.appendChild(this.botao(rotulo, this.filtroDiario === id ? 'primario' : '', () => {
         this.filtroDiario = id;
         this.refresh();
@@ -4218,8 +4220,10 @@ class RastreadorView extends ItemView {
     for (const r of registros) {
       const item = el('div', 'rh-cronica-item rh-linha-clicavel');
       item.title = 'Clique para abrir o registro de ' + r.data;
+      const fichaDiario = (d.treinos || []).find(t => t.id === r.treino);
       item.appendChild(el('div', 'rh-cronica-data',
-        formatar(r.data, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' — Treino ' + (r.treino || '—')));
+        formatar(r.data, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' — ' +
+        (fichaDiario ? fichaDiario.nome : 'Treino ' + (r.treino || '—'))));
       const meta = el('div', 'rh-cronica-meta');
       if (Number(r.duracao) > 0) meta.appendChild(el('span', '', '⏱ ' + r.duracao + ' min'));
       const dif = String(r.dificuldade || '').trim();
@@ -5319,6 +5323,31 @@ class RastreadorView extends ItemView {
       await this.salvar();
       await this.plugin.verificarSistema();
       notificar('Treino registrado e Calistenia marcada em ' + v.data);
+    }).open();
+  }
+  modalNovoTreino() {
+    const d = this.dados();
+    const campos = [
+      { key: 'nome', label: 'Nome da ficha (ex.: Treino D, Pernas, Full Body)', value: '' },
+      { key: 'grupos', label: 'Grupos musculares (separados por vírgula)', value: '', placeholder: 'Peito, Ombro, Tríceps' }
+    ];
+    new FormModal(this.app, 'Novo treino', campos, async v => {
+      const nome = String(v.nome || '').trim();
+      if (!nome) {
+        notificar('Dê um nome à nova ficha de treino');
+        return;
+      }
+      if (!Array.isArray(d.treinos)) d.treinos = [];
+      if (d.treinos.some(t => String(t.nome || '').trim().toLowerCase() === nome.toLowerCase())) {
+        notificar('Já existe uma ficha de treino com esse nome');
+        return;
+      }
+      const grupos = String(v.grupos || '').split(',').map(s => s.trim()).filter(Boolean);
+      d.treinos.push({
+        id: uid('treino'), nome, grupos, exercicios: [], qtdTreinos: 0, ultimoTreino: null
+      });
+      await this.salvar();
+      notificar('🏋 Ficha de treino criada: ' + nome);
     }).open();
   }
   modalExercicio(treino) {
