@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.15]
+**Editar/excluir ficha e categorias Push/Pull/Legs:** cada ficha de treino ganhou os botões **✎ Editar** (nome, categoria e grupos; nome vazio/duplicado rejeitado) e **× Excluir** (com confirmação avisando quantos registros foram feitos com ela — os registros continuam no Diário/Histórico, a lista de exercícios da ficha é removida e os exercícios da Biblioteca permanecem). As fichas agora são agrupadas em seções **PUSH — empurrar**, **PULL — puxar**, **LEGS — pernas** e **OUTRAS FICHAS**: a categoria é escolhida ao criar/editar (`categoria` salva na ficha) e, nas fichas antigas sem categoria, é inferida pelos grupos (Treino A → Legs, B → Pull, C → Push). Nova suíte `teste-treino-categoria.js`.
+
 ## [1.16.14]
 **Novo treino (fichas livres):** a aba Treinos ganhou o botão "＋ Novo treino", que cria uma ficha com nome e grupos musculares (ex.: "Treino D", "Pernas", "Full Body") começando zerada (0 treinos, sem exercícios — use "+ Exercício" no card para montar a ficha). Nome em branco ou duplicado é rejeitado. A nova ficha aparece automaticamente na grade de fichas, no seletor de "Registrar treino" e como filtro no Diário de Tarefas (filtros agora são gerados da lista de treinos em vez de A/B/C fixos), e o Diário exibe o nome real da ficha. Nova suíte `teste-novo-treino.js`.
 

@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.14';
+const VERSAO = '1.16.15';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4271,10 +4271,14 @@ class RastreadorView extends ItemView {
     }
     this.conteudo.appendChild(grupos);
 
-    /* Treinos A/B/C */
-    const cardTreinos = this.cartao('T R E I N O S', 'Fichas de treino — último treino, intervalo e exercícios');
-    const grade = el('div', 'rh-grade');
-    for (const t of d.treinos) {
+    /* Fichas de treino agrupadas por categoria (Push/Pull/Legs) */
+    const cardTreinos = this.cartao('T R E I N O S', 'Fichas agrupadas por Push (empurrar), Pull (puxar) e Legs (pernas)');
+    for (const categoria of ['Push', 'Pull', 'Legs', '']) {
+      const listaCategoria = (d.treinos || []).filter(t => categoriaTreino(t) === categoria);
+      if (!listaCategoria.length) continue;
+      cardTreinos.appendChild(el('div', 'rh-subtitulo', rotuloCategoriaTreino(categoria) + ' (' + listaCategoria.length + ')'));
+      const grade = el('div', 'rh-grade');
+      for (const t of listaCategoria) {
       const rank = rankFicha(Number(t.qtdTreinos) || 0);
       const c = this.cartao(t.nome, (t.grupos || []).join(' · '));
       c.insertBefore(el('span', 'sl-gate rank-ficha ' + rank.classe, '🏅 PORTÃO ' + rank.letra), c.firstChild);
@@ -4296,10 +4300,15 @@ class RastreadorView extends ItemView {
       const rodape = el('div', 'rh-rodape');
       rodape.appendChild(this.botao('＋ Exercício', '', () => this.modalExercicio(t)));
       rodape.appendChild(this.botao('Registrar este', 'primario', () => this.modalTreino(t.id)));
+      rodape.appendChild(this.botao('✎ Editar', '', () => this.modalEditarTreino(t)));
+      const btnExcluirTreino = this.botao('× Excluir', 'icon perigo', () => this.excluirTreino(t));
+      btnExcluirTreino.title = 'Excluir esta ficha de treino';
+      rodape.appendChild(btnExcluirTreino);
       c.appendChild(rodape);
       grade.appendChild(c);
+      }
+      cardTreinos.appendChild(grade);
     }
-    cardTreinos.appendChild(grade);
     this.conteudo.appendChild(cardTreinos);
 
     /* Biblioteca de exercícios */
@@ -5329,6 +5338,7 @@ class RastreadorView extends ItemView {
     const d = this.dados();
     const campos = [
       { key: 'nome', label: 'Nome da ficha (ex.: Treino D, Pernas, Full Body)', value: '' },
+      { key: 'categoria', label: 'Categoria', type: 'select', value: '', options: OPCOES_CATEGORIA_TREINO },
       { key: 'grupos', label: 'Grupos musculares (separados por vírgula)', value: '', placeholder: 'Peito, Ombro, Tríceps' }
     ];
     new FormModal(this.app, 'Novo treino', campos, async v => {
@@ -5343,12 +5353,59 @@ class RastreadorView extends ItemView {
         return;
       }
       const grupos = String(v.grupos || '').split(',').map(s => s.trim()).filter(Boolean);
+      const categoria = ['Push', 'Pull', 'Legs'].includes(v.categoria) ? v.categoria : '';
       d.treinos.push({
-        id: uid('treino'), nome, grupos, exercicios: [], qtdTreinos: 0, ultimoTreino: null
+        id: uid('treino'), nome, categoria, grupos, exercicios: [], qtdTreinos: 0, ultimoTreino: null
       });
       await this.salvar();
       notificar('🏋 Ficha de treino criada: ' + nome);
     }).open();
+  }
+  modalEditarTreino(treino) {
+    const d = this.dados();
+    const campos = [
+      { key: 'nome', label: 'Nome da ficha', value: treino.nome || '' },
+      {
+        key: 'categoria', label: 'Categoria', type: 'select',
+        value: treino.categoria || categoriaTreino(treino), options: OPCOES_CATEGORIA_TREINO
+      },
+      {
+        key: 'grupos', label: 'Grupos musculares (separados por vírgula)',
+        value: (treino.grupos || []).join(', '), placeholder: 'Peito, Ombro, Tríceps'
+      }
+    ];
+    new FormModal(this.app, 'Editar treino — ' + treino.nome, campos, async v => {
+      const nome = String(v.nome || '').trim();
+      if (!nome) {
+        notificar('A ficha precisa de um nome');
+        return;
+      }
+      if ((d.treinos || []).some(t => t !== treino &&
+        String(t.nome || '').trim().toLowerCase() === nome.toLowerCase())) {
+        notificar('Já existe outra ficha de treino com esse nome');
+        return;
+      }
+      treino.nome = nome;
+      treino.categoria = ['Push', 'Pull', 'Legs'].includes(v.categoria) ? v.categoria : '';
+      treino.grupos = String(v.grupos || '').split(',').map(s => s.trim()).filter(Boolean);
+      await this.salvar();
+      notificar('🏋 Ficha de treino atualizada: ' + nome);
+    }).open();
+  }
+  excluirTreino(treino) {
+    const d = this.dados();
+    const registros = (d.registroTreinos || []).filter(r => r.treino === treino.id).length;
+    const exercicios = (treino.exercicios || []).length;
+    new ConfirmModal(this.app,
+      'Excluir a ficha "' + treino.nome + '"? ' +
+      (registros ? registros + ' registro(s) feito(s) com ela vão continuar no Diário/Histórico, mas a ficha some dos treinos. ' : '') +
+      (exercicios ? 'A lista de ' + exercicios + ' exercício(s) desta ficha será removida (os exercícios continuam na Biblioteca se estiverem cadastrados lá).' : 'Ela está vazia (nenhum exercício).'),
+      () => {
+        d.treinos = (d.treinos || []).filter(t => t !== treino);
+        if (this.filtroDiario === treino.id) this.filtroDiario = 'todos';
+        this.salvar();
+        this.refresh();
+      }, 'Excluir ficha de treino').open();
   }
   modalExercicio(treino) {
     const campos = [
@@ -5553,6 +5610,27 @@ function rankTreino(d) {
     : 100;
   return { atual, proximo, semanas, totalConsistentes, faltam, pct: Math.max(0, Math.min(100, pct)), sequencia, meta, xpBonus: Number(atual.xp) || 0 };
 }
+/* Categoria da ficha (Push/Pull/Legs): a salva na ficha manda; sem ela,
+   infere pelos grupos (fichas antigas A/B/C, criadas antes da categoria). */
+function categoriaTreino(t) {
+  const salva = String((t && t.categoria) || '').trim();
+  if (['Push', 'Pull', 'Legs'].includes(salva)) return salva;
+  const txt = (((t && t.nome) || '') + ' ' + ((t && t.grupos) || []).join(' '))
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/\blegs?\b|perna|quadriceps|posterior|gluteo|panturrilha|coxa/.test(txt)) return 'Legs';
+  if (/\bpull\b|dorsal|costas|biceps|trapezio|antebraco|remada/.test(txt)) return 'Pull';
+  if (/\bpush\b|peitoral|triceps|ombro|deltoide|empurrar/.test(txt)) return 'Push';
+  return '';
+}
+function rotuloCategoriaTreino(categoria) {
+  return { Push: 'PUSH — empurrar', Pull: 'PULL — puxar', Legs: 'LEGS — pernas' }[categoria] || 'OUTRAS FICHAS';
+}
+const OPCOES_CATEGORIA_TREINO = [
+  { value: '', label: 'Sem categoria' },
+  { value: 'Push', label: 'Push — empurrar' },
+  { value: 'Pull', label: 'Pull — puxar' },
+  { value: 'Legs', label: 'Legs — pernas' }
+];
 function rankFicha(qtd) {
   if (qtd >= 50) return { letra: 'S', classe: 's' };
   if (qtd >= 20) return { letra: 'A', classe: 'a' };
