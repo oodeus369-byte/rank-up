@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.17]
+**Ordem crescente das fichas e selo PORTÃO explicado:** as seções de categoria agora seguem a primeira ficha em ordem crescente (a seção do Treino A aparece antes da do B, e assim por diante; sem categoria continua por último), mantendo as fichas em ordem alfabética dentro de cada seção. O selo 🏅 PORTÃO ganhou tooltip explicando a classificação: ela vem do total de treinos registrados naquela ficha (E = 0, D = 1–2, C = 3–9, B = 10–19, A = 20–49, S = 50+), não da letra do nome — por isso uma ficha nova chamada "Treino D" nasce como Portão E. Suíte `teste-treino-categoria.js` ampliada.
+
 ## [1.16.16]
 **Categorias livres e treinos em ordem alfabética:** a categoria da ficha virou texto livre (qualquer uma — "Full Body", "Mobilidade", "Upper", a sua) nos formulários de criar/editar, normalizando só as conhecidas ("push" vira Push). As seções são montadas das categorias realmente usadas: Push/Pull/Legs primeiro nessa ordem, depois as demais em ordem alfabética e as sem categoria por último. As fichas aparecem em ordem alfabética pelo nome dentro de cada seção (e nos filtros do Diário e nos seletores de treino), sem alterar a ordem salva nos dados. Suíte `teste-treino-categoria.js` ampliada.
 

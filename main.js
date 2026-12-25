@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.16';
+const VERSAO = '1.16.17';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4281,7 +4281,9 @@ class RastreadorView extends ItemView {
       for (const t of listaCategoria) {
       const rank = rankFicha(Number(t.qtdTreinos) || 0);
       const c = this.cartao(t.nome, (t.grupos || []).join(' · '));
-      c.insertBefore(el('span', 'sl-gate rank-ficha ' + rank.classe, '🏅 PORTÃO ' + rank.letra), c.firstChild);
+      const seloPortao = el('span', 'sl-gate rank-ficha ' + rank.classe, '🏅 PORTÃO ' + rank.letra);
+      seloPortao.title = 'Classificação desta ficha pelo total de treinos registrados: S = 50+, A = 20–49, B = 10–19, C = 3–9, D = 1–2, E = 0. Não é a letra do nome do treino.';
+      c.insertBefore(seloPortao, c.firstChild);
       const dias = t.ultimoTreino ? diasEntre(t.ultimoTreino, chaveHoje()) : null;
       c.appendChild(el('div', 'rh-card-sub', 'Último Treino: ' +
         (t.ultimoTreino ? formatar(t.ultimoTreino, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—') +
@@ -5633,14 +5635,16 @@ function rotuloCategoriaTreino(categoria) {
   return { Push: 'PUSH — empurrar', Pull: 'PULL — puxar', Legs: 'LEGS — pernas' }[categoria] ||
     (categoria ? String(categoria) : 'OUTRAS FICHAS');
 }
-/* Seções na tela: Push, Pull e Legs primeiro (nessa ordem); as demais
-   categorias em ordem alfabética; fichas sem categoria por último. */
+/* Seções na tela em ordem crescente: a seção cuja primeira ficha vem primeiro
+   na ordem alfabética aparece primeiro (ex.: Legs com o Treino A antes de
+   Pull com B e Push com C); fichas sem categoria ficam por último. */
 function categoriasTreino(treinos) {
-  const presentes = [...new Set((treinos || []).map(categoriaTreino).filter(Boolean))];
-  const comparar = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
-  const fixas = ['Push', 'Pull', 'Legs'].filter(c => presentes.includes(c));
-  const outras = presentes.filter(c => !['Push', 'Pull', 'Legs'].includes(c)).sort(comparar);
-  return [...fixas, ...outras, ''];
+  const presentes = [];
+  for (const t of treinosOrdenados(treinos)) {
+    const categoria = categoriaTreino(t);
+    if (categoria && !presentes.includes(categoria)) presentes.push(categoria);
+  }
+  return [...presentes, ''];
 }
 /* Fichas em ordem alfabética pelo nome (sem alterar a ordem salva). */
 function treinosOrdenados(treinos) {
