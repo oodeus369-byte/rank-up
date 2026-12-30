@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.18';
+const VERSAO = '1.16.19';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -4208,9 +4208,13 @@ class RastreadorView extends ItemView {
       const metaKcalBuff = Number(metasBuff.calorias) || 0;
       let statusBuff = 'sem registro hoje';
       if (resumoBuff && resumoBuff.entradas > 0) {
+        const metaProtBuff = Number(metasBuff.proteina) || 0;
+        const protBuff = Number(resumoBuff.proteina) || 0;
+        const protOk = !metaProtBuff || protBuff >= metaProtBuff * 0.9;
         statusBuff = !metaKcalBuff ? 'registrado hoje'
-          : kcalBuff < metaKcalBuff * 0.9 ? '⏳ abaixo da meta'
-          : kcalBuff > metaKcalBuff * 1.1 ? '⚠️ acima da meta' : '✅ na faixa da meta';
+          : kcalBuff < metaKcalBuff * 0.9 ? '⏳ abaixo da meta de calorias'
+          : kcalBuff > metaKcalBuff * 1.1 ? '⚠️ acima da meta de calorias'
+          : protOk ? '✅ calorias e proteína na meta' : '✅ calorias na meta • ⚠️ proteína abaixo';
       }
       const cardBuff = this.cartao('🥩 BUFF UP — Dieta de hoje', statusBuff + ' · sincroniza sozinho com o plugin Buff Up');
       const linhaBuff = el('div', 'rh-valores');
@@ -5137,7 +5141,7 @@ class RastreadorView extends ItemView {
 
     // ---- Buff Up (dieta) ----
     const buffCard = this.cartao('🥩 Buff Up (dieta)',
-      'Cada refeição registrada no Buff Up entra no hábito de dieta, no dia em que foi lançada — sozinho, a cada 15 segundos');
+      'As calorias lançadas no Buff Up entram no hábito de dieta, no dia em que foram registradas — sozinho, a cada 15 segundos');
     const buffLinha = el('label', 'rh-check-linha');
     const buffCb = el('input');
     buffCb.type = 'checkbox';
@@ -5147,10 +5151,10 @@ class RastreadorView extends ItemView {
       await this.salvar();
       this.refresh();
     });
-    buffLinha.append(buffCb, document.createTextNode(' Sincronizar refeições do Buff Up'));
+    buffLinha.append(buffCb, document.createTextNode(' Sincronizar calorias do Buff Up'));
     buffCard.appendChild(buffLinha);
     const buffHabitoLinha = el('label', 'rh-check-linha');
-    buffHabitoLinha.append(document.createTextNode('Hábito que recebe as refeições: '));
+    buffHabitoLinha.append(document.createTextNode('Hábito que recebe as calorias: '));
     const buffSel = el('select', 'rh-tf-hora');
     for (const h of (d.habitos || [])) {
       const op = el('option', '', h.nome); op.value = h.id;
@@ -5166,16 +5170,16 @@ class RastreadorView extends ItemView {
     buffCard.appendChild(buffHabitoLinha);
     if (!habitoBuffAtual) {
       buffCard.appendChild(el('div', 'rh-card-sub',
-        '⚠ Nenhum hábito encontrado para receber as refeições — crie um hábito (ex.: "Dieta") e escolha acima.'));
+        '⚠ Nenhum hábito encontrado para receber as calorias — crie um hábito (ex.: "Dieta do Dia", contador com meta igual à de calorias) e escolha acima.'));
     }
     buffCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
       const importadas = await this.plugin.sincronizarBuff();
-      notificar(importadas ? '🥩 Buff Up: +' + importadas + ' refeição(ões) no hábito de dieta' : '🥩 Buff Up: nada novo para importar');
+      notificar(importadas ? '🥩 Buff Up: +' + importadas + ' kcal no hábito de dieta' : '🥩 Buff Up: nada novo para importar');
       this.refresh();
     }));
     const totalBuff = Object.values(d.settings.buffBase || {}).reduce((s, v) => s + (Number(v) || 0), 0);
     buffCard.appendChild(el('div', 'rh-card-sub',
-      'O RANK UP só lê o data.json do Buff Up (a fonte continua lá): importar de novo não duplica; editar/apagar refeição lá reconcilia aqui. Já importadas: ' + totalBuff + ' refeição(ões).'));
+      'O RANK UP só lê o data.json do Buff Up (a fonte continua lá): o valor do hábito é a soma de kcal do dia. Importar de novo não duplica; editar/apagar refeição lá reconcilia aqui. Já importadas: ' + totalBuff + ' kcal.'));
     this.conteudo.appendChild(buffCard);
 
     // ---- Dados e backups ----
@@ -5887,7 +5891,7 @@ class RastreadorPlugin extends Plugin {
       id: 'sincronizar-buff', name: 'Sincronizar dieta do Buff Up',
       callback: async () => {
         const n = await this.sincronizarBuff();
-        notificar(n ? '🥩 Buff Up: +' + n + ' refeição(ões) importada(s)' : '🥩 Buff Up sincronizado (nada novo)');
+        notificar(n ? '🥩 Buff Up: +' + n + ' kcal importada(s)' : '🥩 Buff Up sincronizado (nada novo)');
       }
     });
     this.addCommand({
@@ -6344,11 +6348,12 @@ class RastreadorPlugin extends Plugin {
   }
   /* -------------------- Ponte com o Buff Up (dieta) -------------------- */
   /* O Buff Up é a fonte das refeições (data.json próprio, registros por dia).
-     Aqui cada lançamento vira +1 no hábito de dieta do mesmo dia; a base
-     por dia (settings.buffBase) torna a importação idempotente e editar/
-     apagar refeição no Buff Up reconcilia aqui. O resumo de hoje (totais
-     + metas do Buff Up) fica em settings.buffResumo para o card da aba
-     Treinos, sem o RANK UP guardar outra cópia das refeições. */
+     Aqui as CALORIAS lançadas somam no hábito de dieta do mesmo dia (o valor
+     do hábito = kcal do dia; a meta diária dele deve ser a meta de calorias,
+     ex.: 2000). A base por dia guarda as kcal já importadas: importar de novo
+     não duplica e editar/apagar refeição lá reconcilia aqui. O resumo de hoje
+     (totais + metas do Buff Up) fica em settings.buffResumo para o card da
+     aba Treinos, sem o RANK UP guardar outra cópia das refeições. */
   caminhoBuff() {
     return '.obsidian/plugins/dieta-odeus/data.json';
   }
@@ -6408,7 +6413,7 @@ class RastreadorPlugin extends Plugin {
       const totais = {};
       for (const [dia, lista] of Object.entries(registros)) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !Array.isArray(lista)) continue;
-        totais[dia] = lista.length;
+        totais[dia] = Math.round(lista.reduce((s, e) => s + numeroBuff(e && e.calorias), 0));
       }
       const habito = this.habitoBuff(d);
       const base = (d.settings.buffBase && typeof d.settings.buffBase === 'object') ? d.settings.buffBase : {};

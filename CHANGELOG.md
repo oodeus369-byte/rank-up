@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.19]
+**Ponte do Buff Up por calorias (correção):** o hábito de dieta agora recebe a **soma de kcal do dia** (não a contagem de refeições): `sincronizarBuff` totaliza as calorias por dia, reconcilia pelo delta de kcal já importadas (`buffBase`) e grava esse total no `registroDiario` do hábito — com o hábito como contador e meta igual à meta de calorias do Buff Up (ex.: 2000), o progresso mostra consumido/meta. Editar calorias de uma refeição ajusta o hábito; apagar zera o dia. O status do card **BUFF UP — Dieta de hoje** passou a considerar também a proteína ("✅ calorias e proteína na meta" / "⚠️ proteína abaixo"). Suíte `teste-buff-ponte.js` atualizada para a semântica em kcal.
+
 ## [1.16.18]
 **Ponte com o Buff Up (dieta):** novo `sincronizarBuff()` lê o `data.json` do plugin Buff Up (`.obsidian/plugins/dieta-odeus/data.json`) a cada 15 segundos (e no carregamento/salvamento), conta os lançamentos por dia e credita no hábito de dieta escolhido (`settings.buffHabito`; vazio = acha pelo nome "Dieta/Alimentação"). Base por dia (`settings.buffBase`) igual às outras pontes: idempotente, editar calorias não muda a contagem, apagar refeição reconcilia o dia. O resumo de hoje (entradas, calorias, proteína, carboidrato, gordura e as metas do Buff Up) fica em `settings.buffResumo` e alimenta o card **🥩 BUFF UP — Dieta de hoje** na aba Treinos (barras por macro, status na faixa/abaixo/acima e botão para abrir o Buff Up). Cartão nos Ajustes (liga/desliga, escolha do hábito, sincronizar agora) e comando "Sincronizar dieta do Buff Up". Nova suíte `teste-buff-ponte.js`.
 
