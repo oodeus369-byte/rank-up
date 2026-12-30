@@ -4,7 +4,7 @@ const obsidian = require('obsidian');
 const { Plugin, ItemView, Modal, Notice, Setting, MarkdownRenderer } = obsidian;
 
 const VIEW_TYPE = 'rastreador-odeus-view';
-const VERSAO = '1.16.17';
+const VERSAO = '1.16.18';
 
 const PILARES = [
   { id: 'corpo', nome: 'Corpo', icone: '💪', cor: '#e0714f' },
@@ -124,6 +124,10 @@ function dadosPadrao() {
       teslaAtivo: true,
       teslaHabito: '',
       teslaBase: {},
+      buffAtivo: true,
+      buffHabito: '',
+      buffBase: {},
+      buffResumo: null,
       tema: 'padrao',
       balancoVisto: '',
       xpTarefaCalendario: 15
@@ -4196,6 +4200,39 @@ class RastreadorView extends ItemView {
     topo.appendChild(this.botao('＋ Nova avaliação', '', () => this.modalAvaliacao()));
     this.conteudo.appendChild(topo);
 
+    /* Resumo do Buff Up (dieta de hoje) — ponte do plugin Dieta */
+    if (d.settings.buffAtivo !== false) {
+      const resumoBuff = (d.settings.buffResumo && d.settings.buffResumo.data === hoje) ? d.settings.buffResumo : null;
+      const metasBuff = (resumoBuff && resumoBuff.metas) || {};
+      const kcalBuff = Number(resumoBuff && resumoBuff.calorias) || 0;
+      const metaKcalBuff = Number(metasBuff.calorias) || 0;
+      let statusBuff = 'sem registro hoje';
+      if (resumoBuff && resumoBuff.entradas > 0) {
+        statusBuff = !metaKcalBuff ? 'registrado hoje'
+          : kcalBuff < metaKcalBuff * 0.9 ? '⏳ abaixo da meta'
+          : kcalBuff > metaKcalBuff * 1.1 ? '⚠️ acima da meta' : '✅ na faixa da meta';
+      }
+      const cardBuff = this.cartao('🥩 BUFF UP — Dieta de hoje', statusBuff + ' · sincroniza sozinho com o plugin Buff Up');
+      const linhaBuff = el('div', 'rh-valores');
+      linhaBuff.appendChild(el('span', 'rh-grande', kcalBuff + ' kcal'));
+      linhaBuff.appendChild(el('span', 'rh-card-sub',
+        (metaKcalBuff ? ' / ' + metaKcalBuff + ' kcal' : '') + ' · ' + ((resumoBuff && resumoBuff.entradas) || 0) + ' refeição(ões)'));
+      cardBuff.appendChild(linhaBuff);
+      for (const [rotulo, chave] of [['Proteína', 'proteina'], ['Carboidrato', 'carboidrato'], ['Gordura', 'gordura']]) {
+        const valor = Number(resumoBuff && resumoBuff[chave]) || 0;
+        const metaMacro = Number(metasBuff[chave]) || 0;
+        const pctMacro = metaMacro > 0 ? Math.max(0, Math.min(100, Math.round(valor / metaMacro * 100))) : 0;
+        cardBuff.appendChild(el('div', 'rh-card-sub', rotulo + ': ' + valor + 'g' + (metaMacro ? ' / ' + metaMacro + 'g' : '')));
+        cardBuff.appendChild(this.barra(pctMacro));
+      }
+      cardBuff.appendChild(this.botao('🥩 Abrir Buff Up', 'primario', async () => {
+        const leaf = this.app.workspace.getLeaf(true);
+        await leaf.setViewState({ type: 'dieta-odeus-view', active: true });
+        this.app.workspace.revealLeaf(leaf);
+      }));
+      this.conteudo.appendChild(cardBuff);
+    }
+
     /* Diário de Tarefas */
     const diario = this.cartao('D I Á R I O   D E   T A R E F A S',
       (d.diarioTreinos || []).length + ' registros do Notion + treinos feitos no plugin');
@@ -5098,6 +5135,49 @@ class RastreadorView extends ItemView {
       'Conta aulas assistidas que têm data de conclusão (as marcadas dentro do Laboratório). Importar de novo não duplica; desmarcar desconta. Já importadas: ' + totalTesla + ' aula(s).'));
     this.conteudo.appendChild(teslaCard);
 
+    // ---- Buff Up (dieta) ----
+    const buffCard = this.cartao('🥩 Buff Up (dieta)',
+      'Cada refeição registrada no Buff Up entra no hábito de dieta, no dia em que foi lançada — sozinho, a cada 15 segundos');
+    const buffLinha = el('label', 'rh-check-linha');
+    const buffCb = el('input');
+    buffCb.type = 'checkbox';
+    buffCb.checked = d.settings.buffAtivo !== false;
+    buffCb.addEventListener('change', async () => {
+      d.settings.buffAtivo = buffCb.checked;
+      await this.salvar();
+      this.refresh();
+    });
+    buffLinha.append(buffCb, document.createTextNode(' Sincronizar refeições do Buff Up'));
+    buffCard.appendChild(buffLinha);
+    const buffHabitoLinha = el('label', 'rh-check-linha');
+    buffHabitoLinha.append(document.createTextNode('Hábito que recebe as refeições: '));
+    const buffSel = el('select', 'rh-tf-hora');
+    for (const h of (d.habitos || [])) {
+      const op = el('option', '', h.nome); op.value = h.id;
+      buffSel.appendChild(op);
+    }
+    const habitoBuffAtual = this.plugin.habitoBuff(d);
+    buffSel.value = habitoBuffAtual ? habitoBuffAtual.id : '';
+    buffSel.addEventListener('change', async () => {
+      d.settings.buffHabito = buffSel.value;
+      await this.salvar();
+    });
+    buffHabitoLinha.appendChild(buffSel);
+    buffCard.appendChild(buffHabitoLinha);
+    if (!habitoBuffAtual) {
+      buffCard.appendChild(el('div', 'rh-card-sub',
+        '⚠ Nenhum hábito encontrado para receber as refeições — crie um hábito (ex.: "Dieta") e escolha acima.'));
+    }
+    buffCard.appendChild(this.botao('↻ Sincronizar agora', '', async () => {
+      const importadas = await this.plugin.sincronizarBuff();
+      notificar(importadas ? '🥩 Buff Up: +' + importadas + ' refeição(ões) no hábito de dieta' : '🥩 Buff Up: nada novo para importar');
+      this.refresh();
+    }));
+    const totalBuff = Object.values(d.settings.buffBase || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+    buffCard.appendChild(el('div', 'rh-card-sub',
+      'O RANK UP só lê o data.json do Buff Up (a fonte continua lá): importar de novo não duplica; editar/apagar refeição lá reconcilia aqui. Já importadas: ' + totalBuff + ' refeição(ões).'));
+    this.conteudo.appendChild(buffCard);
+
     // ---- Dados e backups ----
     const dadosCard = this.cartao('Dados e backups', 'Tudo fica em data.json dentro da pasta do plugin');
     dadosCard.appendChild(this.botao('💾 Criar backup agora', '', () => this.plugin.criarBackup('manual')));
@@ -5142,6 +5222,7 @@ class RastreadorView extends ItemView {
       '🗂 TaskForge — ponte opcional da Quest Diária: o RANK UP mantém o arquivo TaskNotes/Tasks/TaskForge - Tarefas.md só com os hábitos (a volta também é só para hábitos).',
       '📚 Biblioteca — ponte de leitura: as páginas registradas em cada sessão entram no hábito de leitura do RANK UP, somadas por dia (desfazer na Biblioteca também desconta).',
       '🧪 Laboratório de Tesla — ponte de estudos: cada aula marcada como assistida entra no hábito de estudos do dia (as aulas sem data de conclusão ficam de fora).',
+      '🥩 Buff Up — ponte de dieta: as refeições lançadas no Buff Up entram no hábito de dieta do dia e o resumo (calorias/macros) aparece na aba Treinos.',
       '📦 BRAT — serve só para instalar e atualizar o RANK UP a partir do GitHub (oodeus369-byte/rank-up); ele não entra no jogo.'
     ];
     for (const item of itensConjunto) conjunto.appendChild(el('div', 'rh-card-sub', '▸ ' + item));
@@ -5770,10 +5851,12 @@ class RastreadorPlugin extends Plugin {
     try { await this.sincronizarTaskForge(); } catch (e) { console.warn('RANK UP: TaskForge no load:', e); }
     try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no load:', e); }
     try { await this.sincronizarTesla(); } catch (e) { console.warn('RANK UP: Laboratório de Tesla no load:', e); }
+    try { await this.sincronizarBuff(); } catch (e) { console.warn('RANK UP: Buff Up no load:', e); }
     try { if (this.apiFCR) await this.sincronizarTarefasCalendario(); } catch (e) { console.warn('RANK UP: calendário no load:', e); }
     this.registrarObservadorTaskForge();
     this.registrarObservadorBiblioteca();
     this.registrarObservadorTesla();
+    this.registrarObservadorBuff();
     this.avisarBalancoNovo();
 
     this.registerView(VIEW_TYPE, leaf => new RastreadorView(leaf, this));
@@ -5798,6 +5881,13 @@ class RastreadorPlugin extends Plugin {
       callback: async () => {
         const n = await this.sincronizarTesla();
         notificar(n ? '🧪 Laboratório: +' + n + ' aula(s) importada(s)' : '🧪 Laboratório sincronizado (nada novo)');
+      }
+    });
+    this.addCommand({
+      id: 'sincronizar-buff', name: 'Sincronizar dieta do Buff Up',
+      callback: async () => {
+        const n = await this.sincronizarBuff();
+        notificar(n ? '🥩 Buff Up: +' + n + ' refeição(ões) importada(s)' : '🥩 Buff Up sincronizado (nada novo)');
       }
     });
     this.addCommand({
@@ -5871,6 +5961,10 @@ class RastreadorPlugin extends Plugin {
     if (d.settings.teslaAtivo === undefined) d.settings.teslaAtivo = true;
     if (typeof d.settings.teslaHabito !== 'string') d.settings.teslaHabito = '';
     if (!d.settings.teslaBase || typeof d.settings.teslaBase !== 'object') d.settings.teslaBase = {};
+    if (d.settings.buffAtivo === undefined) d.settings.buffAtivo = true;
+    if (typeof d.settings.buffHabito !== 'string') d.settings.buffHabito = '';
+    if (!d.settings.buffBase || typeof d.settings.buffBase !== 'object') d.settings.buffBase = {};
+    if (!d.settings.buffResumo || typeof d.settings.buffResumo !== 'object') d.settings.buffResumo = null;
     if (!d.settings.tema) d.settings.tema = 'padrao';
     if (typeof d.settings.balancoVisto !== 'string') d.settings.balancoVisto = '';
     if (d.settings.xpTarefaCalendario === undefined) d.settings.xpTarefaCalendario = 15;
@@ -5980,6 +6074,7 @@ class RastreadorPlugin extends Plugin {
     await this.sincronizarTaskForge();
     try { await this.sincronizarBiblioteca(); } catch (e) { console.warn('RANK UP: Biblioteca no salvar:', e); }
     try { await this.sincronizarTesla(); } catch (e) { console.warn('RANK UP: Laboratório de Tesla no salvar:', e); }
+    try { await this.sincronizarBuff(); } catch (e) { console.warn('RANK UP: Buff Up no salvar:', e); }
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
       if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
     }
@@ -6245,6 +6340,112 @@ class RastreadorPlugin extends Plugin {
       return importadas;
     } finally {
       this._teslaSincronizando = false;
+    }
+  }
+  /* -------------------- Ponte com o Buff Up (dieta) -------------------- */
+  /* O Buff Up é a fonte das refeições (data.json próprio, registros por dia).
+     Aqui cada lançamento vira +1 no hábito de dieta do mesmo dia; a base
+     por dia (settings.buffBase) torna a importação idempotente e editar/
+     apagar refeição no Buff Up reconcilia aqui. O resumo de hoje (totais
+     + metas do Buff Up) fica em settings.buffResumo para o card da aba
+     Treinos, sem o RANK UP guardar outra cópia das refeições. */
+  caminhoBuff() {
+    return '.obsidian/plugins/dieta-odeus/data.json';
+  }
+  habitoBuff(d) {
+    const porId = d.settings.buffHabito
+      ? (d.habitos || []).find(h => h.id === d.settings.buffHabito) : null;
+    if (porId) return porId;
+    return (d.habitos || []).find(h => /dieta|alimenta/i.test(h.nome || '')) || null;
+  }
+  async verificarBuff() {
+    let texto = '';
+    try { texto = await this.app.vault.adapter.read(this.caminhoBuff()); } catch (e) { return 0; }
+    if (this._buffUltimoTexto === undefined) { this._buffUltimoTexto = texto; return 0; }
+    if (texto === this._buffUltimoTexto) return 0;
+    this._buffUltimoTexto = texto;
+    return await this.sincronizarBuff();
+  }
+  registrarObservadorBuff() {
+    this.verificarBuff();
+    this.registerInterval(setInterval(() => { this.verificarBuff(); }, 15000));
+  }
+  async sincronizarBuff() {
+    const d = this.dados;
+    if (d.settings.buffAtivo === false) return 0;
+    if (this._buffSincronizando) return 0;
+    this._buffSincronizando = true;
+    try {
+      let texto = '';
+      try { texto = await this.app.vault.adapter.read(this.caminhoBuff()); } catch (e) { return 0; }
+      this._buffUltimoTexto = texto;
+      let obj = null;
+      try { obj = JSON.parse(texto); } catch (e) { return 0; }
+      const registros = (obj && obj.registros && typeof obj.registros === 'object' && !Array.isArray(obj.registros))
+        ? obj.registros : {};
+      const metasBuff = (obj && obj.metas && typeof obj.metas === 'object') ? obj.metas : {};
+      const numeroBuff = v => {
+        const n = Number(v);
+        return isNaN(n) ? 0 : n;
+      };
+      const hoje = chaveHoje();
+      const entradasHoje = Array.isArray(registros[hoje]) ? registros[hoje] : [];
+      const resumo = {
+        data: hoje,
+        entradas: entradasHoje.length,
+        calorias: Math.round(entradasHoje.reduce((s, e) => s + numeroBuff(e && e.calorias), 0)),
+        proteina: Math.round(entradasHoje.reduce((s, e) => s + numeroBuff(e && e.proteina), 0) * 10) / 10,
+        carboidrato: Math.round(entradasHoje.reduce((s, e) => s + numeroBuff(e && e.carboidrato), 0) * 10) / 10,
+        gordura: Math.round(entradasHoje.reduce((s, e) => s + numeroBuff(e && e.gordura), 0) * 10) / 10,
+        metas: {
+          calorias: numeroBuff(metasBuff.calorias),
+          proteina: numeroBuff(metasBuff.proteina),
+          carboidrato: numeroBuff(metasBuff.carboidrato),
+          gordura: numeroBuff(metasBuff.gordura)
+        }
+      };
+      let mudouResumo = JSON.stringify(d.settings.buffResumo || null) !== JSON.stringify(resumo);
+      const totais = {};
+      for (const [dia, lista] of Object.entries(registros)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !Array.isArray(lista)) continue;
+        totais[dia] = lista.length;
+      }
+      const habito = this.habitoBuff(d);
+      const base = (d.settings.buffBase && typeof d.settings.buffBase === 'object') ? d.settings.buffBase : {};
+      let mudou = false;
+      let importadas = 0;
+      if (habito) {
+        const dias = new Set([...Object.keys(totais), ...Object.keys(base)]);
+        for (const dia of dias) {
+          const total = Number(totais[dia]) || 0;
+          const importado = Number(base[dia]) || 0;
+          const delta = total - importado;
+          if (!delta) continue;
+          if (!d.registroDiario[dia]) d.registroDiario[dia] = {};
+          const atual = Number(d.registroDiario[dia][habito.id]) || 0;
+          const novo = Math.max(0, atual + delta);
+          if (total === 0) delete base[dia]; else base[dia] = total;
+          mudou = true;
+          if (novo === atual) continue;
+          d.registroDiario[dia][habito.id] = novo;
+          this.incrementarTarefa(habito.id, novo - atual);
+          if (delta > 0) importadas += delta;
+        }
+        if (mudou) d.settings.buffBase = base;
+      }
+      if (mudou || mudouResumo) {
+        d.settings.buffResumo = resumo;
+        d.atualizadoEm = new Date().toISOString();
+        if (typeof window !== 'undefined') window._rhDados = d;
+        await this.saveData(d);
+        await this.verificarSistema();
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+          if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
+        }
+      }
+      return importadas;
+    } finally {
+      this._buffSincronizando = false;
     }
   }
   async registrarTreinoHoje() {

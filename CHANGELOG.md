@@ -6,6 +6,9 @@ Histórico completo de todas as versões do plugin, da primeira até a atual.
 
 ---
 
+## [1.16.18]
+**Ponte com o Buff Up (dieta):** novo `sincronizarBuff()` lê o `data.json` do plugin Buff Up (`.obsidian/plugins/dieta-odeus/data.json`) a cada 15 segundos (e no carregamento/salvamento), conta os lançamentos por dia e credita no hábito de dieta escolhido (`settings.buffHabito`; vazio = acha pelo nome "Dieta/Alimentação"). Base por dia (`settings.buffBase`) igual às outras pontes: idempotente, editar calorias não muda a contagem, apagar refeição reconcilia o dia. O resumo de hoje (entradas, calorias, proteína, carboidrato, gordura e as metas do Buff Up) fica em `settings.buffResumo` e alimenta o card **🥩 BUFF UP — Dieta de hoje** na aba Treinos (barras por macro, status na faixa/abaixo/acima e botão para abrir o Buff Up). Cartão nos Ajustes (liga/desliga, escolha do hábito, sincronizar agora) e comando "Sincronizar dieta do Buff Up". Nova suíte `teste-buff-ponte.js`.
+
 ## [1.16.17]
 **Ordem crescente das fichas e selo PORTÃO explicado:** as seções de categoria agora seguem a primeira ficha em ordem crescente (a seção do Treino A aparece antes da do B, e assim por diante; sem categoria continua por último), mantendo as fichas em ordem alfabética dentro de cada seção. O selo 🏅 PORTÃO ganhou tooltip explicando a classificação: ela vem do total de treinos registrados naquela ficha (E = 0, D = 1–2, C = 3–9, B = 10–19, A = 20–49, S = 50+), não da letra do nome — por isso uma ficha nova chamada "Treino D" nasce como Portão E. Suíte `teste-treino-categoria.js` ampliada.
 
